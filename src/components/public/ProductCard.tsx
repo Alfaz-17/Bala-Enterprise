@@ -8,14 +8,19 @@ interface ProductCardProps {
     name: string;
     slug: string;
     capacity?: string;
+    capacityUnit?: string;
     shortDescription?: string;
     thumbnail?: string;
+    thumbnailAlt?: string;
     priceDisplay?: string;
     category?: { name?: string } | string;
   };
 }
 
 export default function ProductCard({ product }: ProductCardProps) {
+  const capacityLabel = product.capacity && product.capacityUnit && !product.capacity.toLowerCase().includes(product.capacityUnit.toLowerCase())
+    ? `${product.capacity} ${product.capacityUnit}`
+    : product.capacity;
   const categoryName = typeof product.category === 'object' && product.category?.name 
     ? product.category.name 
     : 'Heavy Machinery';
@@ -27,9 +32,9 @@ export default function ProductCard({ product }: ProductCardProps) {
     >
       {/* Upper Badges */}
       <div className="absolute top-3 left-3 z-20 flex flex-col gap-1 pointer-events-none">
-        {product.capacity && (
+        {capacityLabel && (
           <span className="bg-[#131312] text-white text-[8px] sm:text-[9px] font-sans uppercase tracking-widest font-bold px-2 py-0.5 border border-white/10">
-            {product.capacity}
+            {capacityLabel}
           </span>
         )}
         <span className="bg-[#D85A30] text-white text-[8px] sm:text-[9px] font-sans uppercase tracking-widest font-bold px-2 py-0.5">
@@ -71,7 +76,7 @@ export default function ProductCard({ product }: ProductCardProps) {
               <div className="relative w-full h-full transform transition-all duration-700 group-hover:scale-105 group-hover:-translate-y-1 will-change-transform">
                 <Image
                   src={imgUrl}
-                  alt={product.name}
+                  alt={product.thumbnailAlt || `${product.name}${capacityLabel ? ` ${capacityLabel}` : ''} industrial equipment`}
                   fill
                   sizes="(max-width: 640px) 80vw, (max-width: 1024px) 40vw, 25vw"
                   className="object-contain"

@@ -11,6 +11,7 @@ interface CategoryRow {
   status: string;
   sortOrder: number;
   imageUrl?: string;
+  imageAltText?: string;
 }
 
 export default function AdminCategoriesPage() {
@@ -64,7 +65,7 @@ export default function AdminCategoriesPage() {
               <div className="relative w-10 h-10 bg-muted overflow-hidden border border-border">
                 <img
                   src={row.imageUrl}
-                  alt={row.name}
+                  alt={row.imageAltText || `${row.name} category image`}
                   className="w-full h-full object-cover"
                 />
               </div>

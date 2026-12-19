@@ -5,6 +5,10 @@ import Image from 'next/image';
 import { ArrowLeft, Calendar, User } from 'lucide-react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { SITE_URL } from '@/lib/site-config';
+import { safeJsonLd } from '@/lib/seo';
+import { Product } from '@/models/Product';
+import { Category } from '@/models/Category';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -41,15 +45,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: `${post.title} | Bala Enterprise Resources`,
     description,
     alternates: {
-      canonical: `https://www.balaenterprise.in/blog/${post.slug}`,
+      canonical: `${SITE_URL}/blog/${post.slug}`,
     },
     openGraph: {
       title: post.title,
       description,
-      url: `https://www.balaenterprise.in/blog/${post.slug}`,
+      url: `${SITE_URL}/blog/${post.slug}`,
       type: 'article',
       publishedTime: post.publishedAt,
-      images: post.featuredImage ? [{ url: post.featuredImage }] : undefined,
+      images: post.featuredImage ? [{ url: post.featuredImage, alt: post.featuredImageAltText || post.title }] : undefined,
     },
   };
 }
@@ -62,7 +66,18 @@ export default async function BlogDetailPage({ params }: PageProps) {
     notFound();
   }
 
-  const currentUrl = `https://www.balaenterprise.in/blog/${post.slug}`;
+  const currentUrl = `${SITE_URL}/blog/${post.slug}`;
+  const articleText = `${post.title} ${post.content}`.toLowerCase();
+  const [productCandidates, categoryCandidates] = await Promise.all([
+    Product.find({ status: 'active' }).select('name slug').limit(200).lean(),
+    Category.find({ status: 'active' }).select('name slug').limit(100).lean(),
+  ]);
+  const relatedProducts = productCandidates
+    .filter((product) => product.name.length >= 8 && articleText.includes(product.name.toLowerCase()))
+    .slice(0, 4);
+  const relatedCategories = categoryCandidates
+    .filter((category) => category.name.length >= 7 && articleText.includes(category.name.toLowerCase()))
+    .slice(0, 4);
 
   // Article / BlogPosting schema
   const articleSchema = {
@@ -75,14 +90,14 @@ export default async function BlogDetailPage({ params }: PageProps) {
     author: {
       '@type': 'Organization',
       name: 'Bala Enterprise',
-      url: 'https://www.balaenterprise.in',
+      url: SITE_URL,
     },
     publisher: {
       '@type': 'Organization',
       name: 'Bala Enterprise',
       logo: {
         '@type': 'ImageObject',
-        url: 'https://www.balaenterprise.in/logo.png',
+        url: `${SITE_URL}/logo.png`,
       },
     },
     mainEntityOfPage: {
@@ -100,13 +115,13 @@ export default async function BlogDetailPage({ params }: PageProps) {
         '@type': 'ListItem',
         position: 1,
         name: 'Home',
-        item: 'https://www.balaenterprise.in',
+        item: SITE_URL,
       },
       {
         '@type': 'ListItem',
         position: 2,
         name: 'Blog',
-        item: 'https://www.balaenterprise.in/blog',
+        item: `${SITE_URL}/blog`,
       },
       {
         '@type': 'ListItem',
@@ -121,11 +136,11 @@ export default async function BlogDetailPage({ params }: PageProps) {
     <div className="bg-[#F7EBDD] min-h-screen text-[#131312] relative overflow-hidden">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(articleSchema) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbSchema) }}
       />
       {/* Engineering blueprint dot grid */}
       <div 
@@ -151,7 +166,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
           <div className="absolute inset-0 transform skew-x-[12deg] sm:skew-x-[15deg] -translate-x-[8%] sm:-translate-x-[10%] w-[130%] h-full">
             <Image
               src="/Image_from_internet/pexels-pixabay-236709.jpg"
-              alt={post.title}
+              alt="Industrial lifting equipment and factory workspace"
               fill
               priority
               className="object-cover object-center opacity-60 sm:opacity-70 hover:scale-105 transition-transform duration-700"
@@ -190,7 +205,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
           <div className="relative h-[250px] sm:h-[400px] w-full bg-white border border-black/10 overflow-hidden mb-10 shadow-sm">
             <Image
               src={post.featuredImage}
-              alt={post.title}
+              alt={post.featuredImageAltText || post.title}
               fill
               sizes="(max-width: 768px) 100vw, 900px"
               priority
@@ -203,6 +218,14 @@ export default async function BlogDetailPage({ params }: PageProps) {
         <article className="prose max-w-none text-sm sm:text-base text-[#131312] leading-relaxed whitespace-pre-wrap bg-white/60 p-8 border border-black/10 shadow-sm">
           {post.content}
         </article>
+
+        {(relatedProducts.length > 0 || relatedCategories.length > 0) && (
+          <nav aria-label="Related products and categories" className="mt-8 border border-black/10 bg-white p-6">
+            <h2 className="font-heading text-lg font-bold">Explore related equipment</h2>
+            {relatedProducts.length > 0 && <div className="mt-3 flex flex-wrap gap-3">{relatedProducts.map((product) => <Link key={String(product._id)} href={`/products/${product.slug}`} className="text-sm font-semibold text-[#D85A30] hover:underline">{product.name}</Link>)}</div>}
+            {relatedCategories.length > 0 && <div className="mt-3 flex flex-wrap gap-3">{relatedCategories.map((category) => <Link key={String(category._id)} href={`/products/category/${category.slug}`} className="text-sm text-[#131312]/75 hover:text-[#D85A30] hover:underline">{category.name} range</Link>)}</div>}
+          </nav>
+        )}
 
         {/* Quote CTA */}
         <div className="bg-[#131312] text-white border border-white/10 p-8 mt-16 text-center space-y-4 relative overflow-hidden shadow-lg">

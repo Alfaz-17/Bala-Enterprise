@@ -2,18 +2,13 @@
  * Helper to compress an image file client-side using HTML5 Canvas.
  * Resizes the image to a maximum dimension of 1600px and compresses with 0.8 quality.
  */
-function compressImage(file: File, maxWidth = 1600, maxHeight = 1600, quality = 0.8): Promise<File> {
+function compressImage(file: File, maxWidth = 1200, maxHeight = 1200, quality = 0.82): Promise<File> {
   if (typeof window === 'undefined') {
     return Promise.resolve(file);
   }
 
   // Only attempt to compress JPEG, PNG, or WebP images
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-    return Promise.resolve(file);
-  }
-
-  // Skip compression for images already smaller than 250KB to save CPU cycles
-  if (file.size < 250 * 1024) {
     return Promise.resolve(file);
   }
 
@@ -51,26 +46,26 @@ function compressImage(file: File, maxWidth = 1600, maxHeight = 1600, quality = 
         // Draw image to canvas with new dimensions
         ctx.drawImage(img, 0, 0, width, height);
 
-        const mimeType = file.type;
         canvas.toBlob(
           (blob) => {
-            if (!blob) {
+            if (!blob || blob.type !== 'image/webp') {
               resolve(file);
               return;
             }
-            const compressedFile = new File([blob], file.name, {
-              type: mimeType,
+            const baseName = file.name.replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'product-image';
+            const compressedFile = new File([blob], `${baseName}.webp`, {
+              type: 'image/webp',
               lastModified: Date.now(),
             });
 
-            // Only use the compressed file if it actually saves space
-            if (compressedFile.size < file.size) {
+            // Keep the resized WebP when dimensions were reduced; otherwise avoid a larger upload.
+            if (compressedFile.size < file.size || width !== img.width || height !== img.height) {
               resolve(compressedFile);
             } else {
               resolve(file);
             }
           },
-          mimeType,
+          'image/webp',
           quality
         );
       };
@@ -84,7 +79,13 @@ function compressImage(file: File, maxWidth = 1600, maxHeight = 1600, quality = 
  * Client-side helper to upload a File to the backend /api/upload endpoint.
  * Returns the secure Cloudinary URL.
  */
-export async function uploadImage(file: File): Promise<string> {
+export interface UploadedImage {
+  url: string;
+  width?: number;
+  height?: number;
+}
+
+export async function uploadImage(file: File, filename?: string): Promise<UploadedImage> {
   // Compress image client-side before upload to speed up transmission
   let fileToUpload = file;
   try {
@@ -95,6 +96,19 @@ export async function uploadImage(file: File): Promise<string> {
 
   const formData = new FormData();
   formData.append('file', fileToUpload);
+  if (filename) formData.append('filename', filename);
+  let width: number | undefined;
+  let height: number | undefined;
+  try {
+    const bitmap = await createImageBitmap(fileToUpload);
+    width = bitmap.width;
+    height = bitmap.height;
+    bitmap.close();
+    formData.append('width', String(width));
+    formData.append('height', String(height));
+  } catch {
+    // Dimensions are optional when the browser cannot decode an image format.
+  }
 
   const res = await fetch('/api/upload', {
     method: 'POST',
@@ -106,5 +120,9 @@ export async function uploadImage(file: File): Promise<string> {
     throw new Error(json.error?.message || 'Failed to upload image file.');
   }
 
-  return json.data.url;
+  return {
+    url: json.data.url,
+    width: json.data.width || width,
+    height: json.data.height || height,
+  };
 }

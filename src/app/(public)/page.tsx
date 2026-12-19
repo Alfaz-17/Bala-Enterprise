@@ -13,7 +13,7 @@ import ProductCard from '@/components/public/ProductCard';
 import FactoryGallery from '@/components/public/FactoryGallery';
 import HeroCategoriesBento from '@/components/public/HeroCategoriesBento';
 import type { Metadata } from 'next';
-import { buildPublicSiteInfo, SITE_URL } from '@/lib/site-config';
+import { buildPublicSiteInfo, DEFAULT_SITE_INFO, SITE_URL } from '@/lib/site-config';
 
 export const metadata: Metadata = {
   title: 'Bala Enterprise | EOT Crane Manufacturer & Material Handling Equipment India',
@@ -74,8 +74,8 @@ async function getHomePageData() {
   const prodThumbnails = await ProductImage.find({
     product: { $in: productIds },
     isPrimary: true,
-  }).select('product url').lean();
-  const prodThumbMap = new Map(prodThumbnails.map((t) => [String(t.product), t.url]));
+  }).select('product url altText').lean();
+  const prodThumbMap = new Map(prodThumbnails.map((t) => [String(t.product), t]));
 
   const mappedProducts = featuredProducts.map((p) => ({
     ...p,
@@ -83,7 +83,8 @@ async function getHomePageData() {
     category: p.category && typeof p.category === 'object'
       ? { name: (p.category as any).name, slug: (p.category as any).slug }
       : String(p.category),
-    thumbnail: prodThumbMap.get(String(p._id)) || undefined,
+    thumbnail: prodThumbMap.get(String(p._id))?.url || undefined,
+    thumbnailAlt: prodThumbMap.get(String(p._id))?.altText || `${p.name}${p.capacity ? ` ${p.capacity}${p.capacityUnit && !p.capacity.toLowerCase().includes(p.capacityUnit.toLowerCase()) ? ` ${p.capacityUnit}` : ''}` : ''} industrial equipment`,
   }));
 
   // Attach first image as thumbnail to each project
@@ -132,6 +133,7 @@ export default async function HomePage() {
     url: SITE_URL,
     logo: `${SITE_URL}/logo.png`,
     image: `${SITE_URL}/Images_Factory/inside_factory.png`,
+    taxID: DEFAULT_SITE_INFO.gstin,
     description:
       'GST certified manufacturer of overhead cranes, wire rope hoists, winches, stackers, pallet trucks, and industrial lifting equipment in Bhavnagar, Gujarat.',
     telephone: siteInfo.phone,
@@ -144,19 +146,29 @@ export default async function HomePage() {
       postalCode: '360041',
       addressCountry: 'IN',
     },
+    areaServed: [
+      { '@type': 'City', name: 'Bhavnagar' },
+      { '@type': 'AdministrativeArea', name: 'Gujarat' },
+    ],
     geo: {
       '@type': 'GeoCoordinates',
       latitude: '21.752',
       longitude: '72.1009',
     },
     sameAs: sameAsLinks,
+    openingHoursSpecification: [{
+      '@type': 'OpeningHoursSpecification',
+      dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+      opens: '09:00',
+      closes: '19:00',
+    }],
   };
 
   return (
     <div className="flex flex-col min-h-screen overflow-x-hidden bg-background">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessSchema).replace(/</g, '\\u003c') }}
       />
       
       {/* 01. HERO SECTION */}

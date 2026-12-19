@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { connectToDatabase } from '@/lib/mongoose';
 import { Product } from '@/models/Product';
+import { Category } from '@/models/Category';
 import { ProductImage } from '@/models/ProductImage';
 import { BlogPost } from '@/models/BlogPost';
 import { Project } from '@/models/Project';
@@ -65,8 +66,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     await connectToDatabase();
 
-    const [products, blogPosts, projects] = await Promise.all([
+    const [products, categories, blogPosts, projects] = await Promise.all([
       Product.find({ status: 'active' }).select('_id slug updatedAt').lean(),
+      Category.find({ status: 'active' }).select('slug updatedAt imageUrl').lean(),
       BlogPost.find({ status: 'published' })
         .select('slug featuredImage publishedAt updatedAt')
         .lean(),
@@ -104,6 +106,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         };
       });
 
+    const categoryRoutes: MetadataRoute.Sitemap = categories
+      .filter((category) => Boolean(category.slug && !/\s/.test(category.slug)))
+      .map((category) => {
+        const image = category.imageUrl ? toAbsoluteUrl(category.imageUrl) : null;
+        return {
+          url: `${SITE_URL}/products/category/${encodeURIComponent(category.slug)}`,
+          lastModified: category.updatedAt,
+          changeFrequency: 'weekly',
+          priority: 0.75,
+          ...(image ? { images: [image] } : {}),
+        };
+      });
+
     const blogRoutes: MetadataRoute.Sitemap = blogPosts
       .filter((post) => Boolean(post.slug && !/\s/.test(post.slug)))
       .map((post) => {
@@ -126,7 +141,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.6,
       }));
 
-    return [...staticRoutes, ...productRoutes, ...blogRoutes, ...projectRoutes];
+    return [...staticRoutes, ...categoryRoutes, ...productRoutes, ...blogRoutes, ...projectRoutes];
   } catch (error) {
     console.error('Error generating dynamic sitemap:', error);
     return staticRoutes;

@@ -17,8 +17,10 @@ interface ProductData {
   name: string;
   slug: string;
   capacity?: string;
+  capacityUnit?: string;
   shortDescription?: string;
   thumbnail?: string;
+  thumbnailAlt?: string;
   priceDisplay?: string;
   category?: { name?: string; slug?: string } | string;
 }

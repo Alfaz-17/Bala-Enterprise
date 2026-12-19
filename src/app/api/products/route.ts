@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import mongoose from 'mongoose';
 import { connectToDatabase } from '@/lib/mongoose';
 import { Product } from '@/models/Product';
 import { Category } from '@/models/Category';
@@ -64,7 +65,7 @@ export async function GET(request: NextRequest) {
 
     const total = await Product.countDocuments(filter);
     const products = await Product.find(filter)
-      .select('name slug capacity priceDisplay shortDescription featured status')
+      .select('name slug capacity capacityUnit priceDisplay shortDescription featured status')
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
@@ -76,14 +77,15 @@ export async function GET(request: NextRequest) {
       product: { $in: productIds },
       isPrimary: true,
     })
-      .select('product url')
+      .select('product url altText')
       .lean();
 
-    const thumbMap = new Map(thumbnails.map((t) => [String(t.product), t.url]));
+    const thumbMap = new Map(thumbnails.map((t) => [String(t.product), t]));
 
     const data = products.map((p) => ({
       ...p,
-      thumbnail: thumbMap.get(String(p._id)) || null,
+      thumbnail: thumbMap.get(String(p._id))?.url || null,
+      thumbnailAlt: thumbMap.get(String(p._id))?.altText || `${p.name}${p.capacity ? ` ${p.capacity}${p.capacityUnit && !p.capacity.toLowerCase().includes(p.capacityUnit.toLowerCase()) ? ` ${p.capacityUnit}` : ''}` : ''} industrial equipment`,
     }));
 
     return successResponse({ total, page, limit, data });
@@ -107,22 +109,34 @@ export async function POST(request: NextRequest) {
       return validationError(parsed.error.issues[0].message);
     }
 
-    const { categoryId, ...rest } = parsed.data;
+    const { categoryId, relatedProductIds, ...rest } = parsed.data;
 
     const product = await Product.create({
       ...rest,
+      relatedProductIds: relatedProductIds?.map((id) => new mongoose.Types.ObjectId(id)),
       category: categoryId,
     });
 
     if (body.images && Array.isArray(body.images)) {
-      await ProductImage.create(
-        body.images.map((url: string, index: number) => ({
-          url,
-          altText: parsed.data.name,
+      const imageRecords = body.images.flatMap((image: unknown, index: number) => {
+        const record = typeof image === 'string' ? { url: image } : image as { url?: unknown; altText?: unknown; caption?: unknown; imageType?: unknown; width?: unknown; height?: unknown };
+        if (typeof record?.url !== 'string' || !record.url.trim()) return [];
+        return [{
+          url: record.url.trim(),
+          altText: typeof record.altText === 'string' && record.altText.trim()
+            ? record.altText.trim()
+            : `${product.name}${product.capacity ? ` ${product.capacity}${product.capacityUnit && !product.capacity.toLowerCase().includes(product.capacityUnit.toLowerCase()) ? ` ${product.capacityUnit}` : ''}` : ''} industrial lifting equipment`,
+          caption: typeof record.caption === 'string' ? record.caption.trim() : undefined,
+          imageType: typeof record.imageType === 'string' && ['main', 'in-use', 'detail', 'test', 'dimensions', 'packing'].includes(record.imageType) ? record.imageType as 'main' | 'in-use' | 'detail' | 'test' | 'dimensions' | 'packing' : undefined,
+          width: typeof record.width === 'number' ? record.width : undefined,
+          height: typeof record.height === 'number' ? record.height : undefined,
           isPrimary: index === 0,
           sortOrder: index,
           product: product._id,
-        }))
+        }];
+      });
+      await ProductImage.create(
+        imageRecords
       );
     }
 

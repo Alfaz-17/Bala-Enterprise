@@ -15,10 +15,11 @@ cloudinary.config({
  * @param fileUri - base64 data URI or file path string
  * @param folder - destination folder in Cloudinary
  */
-export async function uploadToCloudinary(fileUri: string, folder = 'bala-enterprise') {
+export async function uploadToCloudinary(fileUri: string, folder = 'bala-enterprise', publicId?: string) {
   try {
     const result = await cloudinary.uploader.upload(fileUri, {
       folder,
+      ...(publicId ? { public_id: publicId } : {}),
       resource_type: 'auto',
       timeout: 180000,
     });

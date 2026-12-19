@@ -45,7 +45,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
 
     const images = await ProductImage.find({ product: product._id })
       .sort({ sortOrder: 1 })
-      .select('url altText isPrimary sortOrder')
+      .select('url altText caption imageType width height isPrimary sortOrder')
       .lean();
 
     return successResponse({ ...product, images });
@@ -70,9 +70,10 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       return validationError(parsed.error.issues[0].message);
     }
 
-    const { categoryId, ...rest } = parsed.data;
+    const { categoryId, relatedProductIds, ...rest } = parsed.data;
     const updateData: Record<string, unknown> = { ...rest };
     if (categoryId) updateData.category = categoryId;
+    if (relatedProductIds) updateData.relatedProductIds = relatedProductIds.map((id) => new mongoose.Types.ObjectId(id));
 
     const isId = mongoose.Types.ObjectId.isValid(slug);
     const query: Record<string, any> = isId ? { _id: slug } : { slug };
@@ -90,14 +91,25 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     if (body.images && Array.isArray(body.images)) {
       // Sync images: delete existing and create new ones
       await ProductImage.deleteMany({ product: product._id });
-      await ProductImage.create(
-        body.images.map((url: string, index: number) => ({
-          url,
-          altText: product.name,
+      const imageRecords = body.images.flatMap((image: unknown, index: number) => {
+        const record = typeof image === 'string' ? { url: image } : image as { url?: unknown; altText?: unknown; caption?: unknown; imageType?: unknown; width?: unknown; height?: unknown };
+        if (typeof record?.url !== 'string' || !record.url.trim()) return [];
+        return [{
+          url: record.url.trim(),
+          altText: typeof record.altText === 'string' && record.altText.trim()
+            ? record.altText.trim()
+            : `${product.name}${product.capacity ? ` ${product.capacity}${product.capacityUnit && !product.capacity.toLowerCase().includes(product.capacityUnit.toLowerCase()) ? ` ${product.capacityUnit}` : ''}` : ''} industrial lifting equipment`,
+          caption: typeof record.caption === 'string' ? record.caption.trim() : undefined,
+          imageType: typeof record.imageType === 'string' && ['main', 'in-use', 'detail', 'test', 'dimensions', 'packing'].includes(record.imageType) ? record.imageType as 'main' | 'in-use' | 'detail' | 'test' | 'dimensions' | 'packing' : undefined,
+          width: typeof record.width === 'number' ? record.width : undefined,
+          height: typeof record.height === 'number' ? record.height : undefined,
           isPrimary: index === 0,
           sortOrder: index,
           product: product._id,
-        }))
+        }];
+      });
+      await ProductImage.create(
+        imageRecords
       );
     }
 

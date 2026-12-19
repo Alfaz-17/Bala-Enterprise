@@ -37,7 +37,7 @@ export default function Header({ initialSiteInfo, initialCategories }: HeaderPro
   const [isScrolled, setIsScrolled] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<{ _id: string; name: string; slug: string; capacity?: string; thumbnail?: string }[]>([]);
+  const [searchResults, setSearchResults] = useState<{ _id: string; name: string; slug: string; capacity?: string; thumbnail?: string; thumbnailAlt?: string }[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [showResults, setShowResults] = useState(false);
   const [siteInfo, setSiteInfo] = useState<PublicSiteInfo>(
@@ -230,7 +230,7 @@ export default function Header({ initialSiteInfo, initialCategories }: HeaderPro
                         {categories.map((cat) => (
                           <Link
                             key={cat.slug}
-                            href={`/products?category=${cat.slug}`}
+                            href={`/products/category/${cat.slug}`}
                             className="block px-4 py-2 text-[10px] font-black text-white/80 hover:text-primary uppercase tracking-widest transition-colors"
                           >
                             {cat.name}
@@ -322,7 +322,7 @@ export default function Header({ initialSiteInfo, initialCategories }: HeaderPro
                               <div className="relative w-8 h-8 rounded-sm bg-white/5 overflow-hidden shrink-0 border border-white/10">
                                 <Image
                                   src={product.thumbnail}
-                                  alt={product.name}
+                                  alt={product.thumbnailAlt || `${product.name}${product.capacity ? ` ${product.capacity}` : ''} industrial equipment`}
                                   fill
                                   sizes="32px"
                                   className="object-cover"
@@ -546,7 +546,7 @@ export default function Header({ initialSiteInfo, initialCategories }: HeaderPro
                       {categories.map((cat) => (
                         <Link
                           key={cat.slug}
-                          href={`/products?category=${cat.slug}`}
+                          href={`/products/category/${cat.slug}`}
                           onClick={() => setIsOpen(false)}
                           className="block py-2 text-[10px] font-black text-white/85 hover:text-[#D85A30] uppercase tracking-widest transition-colors"
                         >

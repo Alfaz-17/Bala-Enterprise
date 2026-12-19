@@ -5,6 +5,12 @@ export interface ICategory extends Document {
   slug: string;
   description?: string;
   imageUrl?: string;
+  imageAltText?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  h1?: string;
+  intro?: string;
+  faqs?: { question: string; answer: string }[];
   sortOrder?: number;
   status: 'active' | 'inactive';
   createdAt: Date;
@@ -17,6 +23,12 @@ const CategorySchema = new Schema<ICategory>(
     slug: { type: String, required: true, unique: true, trim: true },
     description: { type: String },
     imageUrl: { type: String },
+    imageAltText: { type: String, trim: true, maxlength: 250 },
+    seoTitle: { type: String, trim: true, maxlength: 70 },
+    seoDescription: { type: String, trim: true, maxlength: 170 },
+    h1: { type: String, trim: true, maxlength: 180 },
+    intro: { type: String, trim: true, maxlength: 2000 },
+    faqs: [{ question: { type: String, trim: true }, answer: { type: String, trim: true } }],
     sortOrder: { type: Number, default: 0 },
     status: { type: String, enum: ['active', 'inactive'], default: 'active' },
   },

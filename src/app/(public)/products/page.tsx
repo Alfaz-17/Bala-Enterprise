@@ -46,23 +46,22 @@ export async function generateMetadata({
       slug: category,
       status: 'active',
     })
-      .select('name slug description')
+      .select('name slug description seoTitle seoDescription intro')
       .lean();
 
     if (!categoryDoc) {
       notFound();
     }
 
-    const title = `${categoryDoc.name} | Industrial Lifting Equipment Catalog`;
-    const description =
-      categoryDoc.description ||
-      `Browse ${categoryDoc.name} machinery and specifications from Bala Enterprise, Bhavnagar.`;
+    const title = categoryDoc.seoTitle || `${categoryDoc.name} | Industrial Equipment | Bala Enterprise`;
+    const description = categoryDoc.seoDescription || categoryDoc.intro || categoryDoc.description ||
+      `Explore ${categoryDoc.name} from Bala Enterprise, Bhavnagar, Gujarat. Request specifications and a quotation from our sales team.`;
 
     return {
       title,
       description,
       alternates: {
-        canonical: '/products',
+        canonical: `/products/category/${categoryDoc.slug}`,
       },
       openGraph: {
         title,
@@ -136,10 +135,10 @@ async function getProductsCatalogData(categorySlug?: string, search?: string) {
     product: { $in: productIds },
     isPrimary: true,
   })
-    .select('product url')
+    .select('product url altText')
     .lean();
 
-  const thumbMap = new Map(thumbnails.map((t) => [String(t.product), t.url]));
+  const thumbMap = new Map(thumbnails.map((t) => [String(t.product), t]));
 
   const mappedProducts = products.map((p) => ({
     ...p,
@@ -148,7 +147,8 @@ async function getProductsCatalogData(categorySlug?: string, search?: string) {
       p.category && typeof p.category === 'object'
         ? { name: (p.category as any).name, slug: (p.category as any).slug }
         : String(p.category),
-    thumbnail: thumbMap.get(String(p._id)) || undefined,
+    thumbnail: thumbMap.get(String(p._id))?.url || undefined,
+    thumbnailAlt: thumbMap.get(String(p._id))?.altText || `${p.name}${p.capacity ? ` ${p.capacity}${p.capacityUnit && !p.capacity.toLowerCase().includes(p.capacityUnit.toLowerCase()) ? ` ${p.capacityUnit}` : ''}` : ''} industrial equipment`,
   }));
 
   return {

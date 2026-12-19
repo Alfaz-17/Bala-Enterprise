@@ -8,10 +8,38 @@ import ProductPreview from '@/components/admin/ProductPreview';
 import { Sparkles, Loader2 } from 'lucide-react';
 import { uploadImage } from '@/lib/upload-client';
 
+function parseFaqLines(value: string) {
+  return value.split(/\r?\n/).flatMap((line) => {
+    const divider = line.indexOf('|');
+    if (divider < 1) return [];
+    const question = line.slice(0, divider).trim();
+    const answer = line.slice(divider + 1).trim();
+    return question && answer ? [{ question, answer }] : [];
+  });
+}
+
+function parseSpecLines(value: string) {
+  return Object.fromEntries(value.split(/\r?\n/).flatMap((line) => {
+    const divider = line.indexOf('|');
+    if (divider < 1) return [];
+    const label = line.slice(0, divider).trim();
+    const entry = line.slice(divider + 1).trim();
+    return label && entry ? [[label, entry]] : [];
+  }));
+}
+
 interface CategoryItem {
   _id: string;
   name: string;
 }
+
+interface ProductItem {
+  _id: string;
+  name: string;
+  slug: string;
+}
+
+type ProductImageType = 'main' | 'in-use' | 'detail' | 'test' | 'dimensions' | 'packing';
 
 export default function NewProductPage() {
   const router = useRouter();
@@ -21,16 +49,35 @@ export default function NewProductPage() {
   const [categoryId, setCategoryId] = useState('');
   const [modelNumber, setModelNumber] = useState('');
   const [capacity, setCapacity] = useState('');
+  const [capacityUnit, setCapacityUnit] = useState('');
   const [span, setSpan] = useState('');
+  const [specificationsText, setSpecificationsText] = useState('');
   const [priceDisplay, setPriceDisplay] = useState('');
   const [shortDescription, setShortDescription] = useState('');
   const [fullDescription, setFullDescription] = useState('');
+  const [seoTitle, setSeoTitle] = useState('');
+  const [seoDescription, setSeoDescription] = useState('');
+  const [h1, setH1] = useState('');
+  const [shortIntro, setShortIntro] = useState('');
+  const [applicationsText, setApplicationsText] = useState('');
+  const [faqsText, setFaqsText] = useState('');
+  const [brand, setBrand] = useState('');
+  const [manufacturerType, setManufacturerType] = useState<'manufactured' | 'supplied' | ''>('');
+  const [availabilityStatus, setAvailabilityStatus] = useState<'made_to_order' | 'on_request' | 'in_stock' | 'out_of_stock'>('on_request');
+  const [leadTimeDays, setLeadTimeDays] = useState('');
+  const [warrantyMonths, setWarrantyMonths] = useState('');
   const [featured, setFeatured] = useState(false);
   const [status, setStatus] = useState<'active' | 'inactive'>('active');
   const [images, setImages] = useState<string[]>([]);
   const [imageFiles, setImageFiles] = useState<(File | null)[]>([]);
+  const [imageAltTexts, setImageAltTexts] = useState<string[]>([]);
+  const [imageCaptions, setImageCaptions] = useState<string[]>([]);
+  const [imageTypes, setImageTypes] = useState<ProductImageType[]>([]);
+  const [imageDimensions, setImageDimensions] = useState<{ width?: number; height?: number }[]>([]);
 
   const [categories, setCategories] = useState<CategoryItem[]>([]);
+  const [availableProducts, setAvailableProducts] = useState<ProductItem[]>([]);
+  const [relatedProductIds, setRelatedProductIds] = useState<string[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
@@ -55,6 +102,15 @@ export default function NewProductPage() {
       .finally(() => setCategoriesLoading(false));
   }, []);
 
+  useEffect(() => {
+    fetch('/api/products?all=true&limit=200')
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success && Array.isArray(json.data?.data)) setAvailableProducts(json.data.data);
+      })
+      .catch((err) => console.error(err));
+  }, []);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!categoryId) {
@@ -66,9 +122,12 @@ export default function NewProductPage() {
 
     try {
       const uploadedUrls = [...images];
+      const uploadedDimensions = [...imageDimensions];
       const uploadPromises = imageFiles.map(async (file, i) => {
         if (file) {
-          uploadedUrls[i] = await uploadImage(file);
+          const uploaded = await uploadImage(file, `${slug}-product-image-${i + 1}`);
+          uploadedUrls[i] = uploaded.url;
+          uploadedDimensions[i] = { width: uploaded.width, height: uploaded.height };
         }
       });
       await Promise.all(uploadPromises);
@@ -79,13 +138,34 @@ export default function NewProductPage() {
         categoryId,
         modelNumber: modelNumber || undefined,
         capacity: capacity || undefined,
+        capacityUnit: capacityUnit || undefined,
         span: span || undefined,
+        specifications: parseSpecLines(specificationsText),
         priceDisplay: priceDisplay || undefined,
         shortDescription: shortDescription || undefined,
         fullDescription: fullDescription || undefined,
+        seoTitle: seoTitle || undefined,
+        seoDescription: seoDescription || undefined,
+        h1: h1 || undefined,
+        shortIntro: shortIntro || undefined,
+        applications: applicationsText.split(/\r?\n/).map((item) => item.trim()).filter(Boolean),
+        faqs: parseFaqLines(faqsText),
+        brand: brand || undefined,
+        manufacturerType: manufacturerType || undefined,
+        availabilityStatus,
+        leadTimeDays: leadTimeDays ? Number(leadTimeDays) : undefined,
+        warrantyMonths: warrantyMonths ? Number(warrantyMonths) : undefined,
+        relatedProductIds,
         featured,
         status,
-        images: uploadedUrls.filter(Boolean),
+        images: uploadedUrls.flatMap((url, index) => url ? [{
+          url,
+          altText: imageAltTexts[index] || `${name}${capacity ? ` ${capacity}` : ''} product image ${index + 1} - Bala Enterprise`,
+          caption: imageCaptions[index] || undefined,
+          imageType: imageTypes[index] || (index === 0 ? 'main' : 'detail'),
+          width: uploadedDimensions[index]?.width,
+          height: uploadedDimensions[index]?.height,
+        }] : []),
       };
 
       const res = await fetch('/api/products', {
@@ -113,12 +193,36 @@ export default function NewProductPage() {
   function addImageField() {
     setImages((prev) => [...prev, '']);
     setImageFiles((prev) => [...prev, null]);
+    setImageAltTexts((prev) => [...prev, '']);
+    setImageCaptions((prev) => [...prev, '']);
+    setImageTypes((prev) => [...prev, prev.length === 0 ? 'main' : 'detail']);
+    setImageDimensions((prev) => [...prev, {}]);
   }
 
   function removeImageField(index: number) {
     setImages((prev) => prev.filter((_, i) => i !== index));
     setImageFiles((prev) => prev.filter((_, i) => i !== index));
+    setImageAltTexts((prev) => prev.filter((_, i) => i !== index));
+    setImageCaptions((prev) => prev.filter((_, i) => i !== index));
+    setImageTypes((prev) => prev.filter((_, i) => i !== index));
+    setImageDimensions((prev) => prev.filter((_, i) => i !== index));
     if (index === 0) setFirstFile(null);
+  }
+
+  function handleImageAltChange(index: number, value: string) {
+    setImageAltTexts((prev) => {
+      const next = [...prev];
+      next[index] = value;
+      return next;
+    });
+  }
+
+  function handleImageCaptionChange(index: number, value: string) {
+    setImageCaptions((prev) => { const next = [...prev]; next[index] = value; return next; });
+  }
+
+  function handleImageTypeChange(index: number, value: ProductImageType) {
+    setImageTypes((prev) => { const next = [...prev]; next[index] = value; return next; });
   }
 
   function handleImageChange(index: number, val: string) {
@@ -378,6 +482,21 @@ export default function NewProductPage() {
                         onFileReady={(file) => handleFileReady(index, file)}
                         uploading={saving}
                       />
+                      <label className="mt-3 block text-xs font-medium text-foreground" htmlFor={`image-alt-${index}`}>
+                        Image alt text
+                      </label>
+                      <input
+                        id={`image-alt-${index}`}
+                        value={imageAltTexts[index] || ''}
+                        onChange={(e) => handleImageAltChange(index, e.target.value)}
+                        maxLength={250}
+                        placeholder={`${name || 'Product'}${capacity ? ` ${capacity}` : ''}, describe this specific photo`}
+                        className="mt-1 w-full px-3 py-2 border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                      />
+                      <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                        <div><label htmlFor={`image-caption-${index}`} className="block text-xs font-medium text-foreground">Caption (optional)</label><input id={`image-caption-${index}`} value={imageCaptions[index] || ''} onChange={(e) => handleImageCaptionChange(index, e.target.value)} maxLength={300} className="mt-1 w-full px-3 py-2 border border-input bg-background text-sm" /></div>
+                        <div><label htmlFor={`image-type-${index}`} className="block text-xs font-medium text-foreground">Photo type</label><select id={`image-type-${index}`} value={imageTypes[index] || (index === 0 ? 'main' : 'detail')} onChange={(e) => handleImageTypeChange(index, e.target.value as ProductImageType)} className="mt-1 w-full px-3 py-2 border border-input bg-background text-sm"><option value="main">Main</option><option value="in-use">In use</option><option value="detail">Detail</option><option value="test">Test</option><option value="dimensions">Dimensions</option><option value="packing">Packing / dispatch</option></select></div>
+                      </div>
                     </div>
                     <button
                       type="button"
@@ -461,7 +580,7 @@ export default function NewProductPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
             <div>
               <label htmlFor="capacity" className="block text-sm font-medium text-foreground mb-1">
                 Capacity
@@ -473,6 +592,11 @@ export default function NewProductPage() {
                 placeholder="e.g. 5 Ton to 100 Ton"
                 className="w-full px-3 py-2 border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
               />
+            </div>
+
+            <div>
+              <label htmlFor="capacityUnit" className="block text-sm font-medium text-foreground mb-1">Capacity Unit</label>
+              <input id="capacityUnit" value={capacityUnit} onChange={(e) => setCapacityUnit(e.target.value)} placeholder="e.g. ton" className="w-full px-3 py-2 border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary" />
             </div>
 
             <div>
@@ -527,6 +651,71 @@ export default function NewProductPage() {
               className="w-full px-3 py-2 border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary resize-y"
             />
           </div>
+
+          <div>
+            <label htmlFor="specifications" className="block text-sm font-medium text-foreground mb-1">Technical specifications (one per line: label | value)</label>
+            <textarea id="specifications" value={specificationsText} onChange={(e) => setSpecificationsText(e.target.value)} rows={6} placeholder={'Lift height | Enter verified value\nLifting speed | Enter verified value\nMotor power | Enter verified value'} className="w-full px-3 py-2 border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary resize-y" />
+          </div>
+
+          <section className="space-y-5 border border-border bg-muted/20 p-5">
+            <div>
+              <h2 className="font-semibold text-foreground">Product SEO and buyer details</h2>
+              <p className="mt-1 text-xs text-muted-foreground">Use accurate product terms and verified specifications. Leave fields blank to use safe page defaults.</p>
+            </div>
+            <div>
+              <label htmlFor="seoTitle" className="block text-sm font-medium text-foreground mb-1">SEO title ({seoTitle.length}/70)</label>
+              <input id="seoTitle" value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} maxLength={70} className="w-full px-3 py-2 border border-input bg-background text-foreground" />
+            </div>
+            <div>
+              <label htmlFor="seoDescription" className="block text-sm font-medium text-foreground mb-1">SEO description ({seoDescription.length}/170)</label>
+              <textarea id="seoDescription" value={seoDescription} onChange={(e) => setSeoDescription(e.target.value)} maxLength={170} rows={3} className="w-full px-3 py-2 border border-input bg-background text-foreground" />
+            </div>
+            <div>
+              <label htmlFor="h1" className="block text-sm font-medium text-foreground mb-1">Page heading (H1)</label>
+              <input id="h1" value={h1} onChange={(e) => setH1(e.target.value)} maxLength={180} className="w-full px-3 py-2 border border-input bg-background text-foreground" />
+            </div>
+            <div>
+              <label htmlFor="shortIntro" className="block text-sm font-medium text-foreground mb-1">Short introduction</label>
+              <textarea id="shortIntro" value={shortIntro} onChange={(e) => setShortIntro(e.target.value)} maxLength={1000} rows={3} className="w-full px-3 py-2 border border-input bg-background text-foreground" />
+            </div>
+            <div className="grid gap-5 md:grid-cols-2">
+              <div>
+                <label htmlFor="manufacturerType" className="block text-sm font-medium text-foreground mb-1">Business role</label>
+                <select id="manufacturerType" value={manufacturerType} onChange={(e) => setManufacturerType(e.target.value as 'manufactured' | 'supplied' | '')} className="w-full px-3 py-2 border border-input bg-background text-foreground">
+                  <option value="">Not specified</option><option value="manufactured">Manufactured by Bala Enterprise</option><option value="supplied">Supplied by Bala Enterprise</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="brand" className="block text-sm font-medium text-foreground mb-1">Brand (only if verified)</label>
+                <input id="brand" value={brand} onChange={(e) => setBrand(e.target.value)} maxLength={100} className="w-full px-3 py-2 border border-input bg-background text-foreground" />
+              </div>
+            </div>
+            <div className="grid gap-5 md:grid-cols-3">
+              <div>
+                <label htmlFor="availabilityStatus" className="block text-sm font-medium text-foreground mb-1">Availability</label>
+                <select id="availabilityStatus" value={availabilityStatus} onChange={(e) => setAvailabilityStatus(e.target.value as typeof availabilityStatus)} className="w-full px-3 py-2 border border-input bg-background text-foreground">
+                  <option value="on_request">Confirm with sales</option><option value="made_to_order">Made to order</option><option value="in_stock">In stock</option><option value="out_of_stock">Unavailable</option>
+                </select>
+              </div>
+              <div><label htmlFor="leadTimeDays" className="block text-sm font-medium text-foreground mb-1">Lead time (days)</label><input id="leadTimeDays" type="number" min="0" value={leadTimeDays} onChange={(e) => setLeadTimeDays(e.target.value)} className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
+              <div><label htmlFor="warrantyMonths" className="block text-sm font-medium text-foreground mb-1">Warranty (months)</label><input id="warrantyMonths" type="number" min="0" value={warrantyMonths} onChange={(e) => setWarrantyMonths(e.target.value)} className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
+            </div>
+            <div>
+              <label htmlFor="applications" className="block text-sm font-medium text-foreground mb-1">Applications (one per line)</label>
+              <textarea id="applications" value={applicationsText} onChange={(e) => setApplicationsText(e.target.value)} rows={4} className="w-full px-3 py-2 border border-input bg-background text-foreground" />
+            </div>
+            <div>
+              <label htmlFor="faqs" className="block text-sm font-medium text-foreground mb-1">FAQs (one per line: question | answer)</label>
+              <textarea id="faqs" value={faqsText} onChange={(e) => setFaqsText(e.target.value)} rows={5} className="w-full px-3 py-2 border border-input bg-background text-foreground" placeholder="What capacity is available? | Enter verified capacity details here." />
+            </div>
+            <div>
+              <label htmlFor="relatedProductIds" className="block text-sm font-medium text-foreground mb-1">Related products</label>
+              <select id="relatedProductIds" multiple value={relatedProductIds} onChange={(e) => setRelatedProductIds(Array.from(e.target.selectedOptions, (option) => option.value))} className="w-full min-h-32 px-3 py-2 border border-input bg-background text-foreground">
+                {availableProducts.map((item) => <option key={item._id} value={item._id}>{item.name}</option>)}
+              </select>
+              <p className="mt-1 text-xs text-muted-foreground">Select compatible products. If none are selected, the page will show other products in this category.</p>
+            </div>
+          </section>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-border">
             <div className="flex items-center gap-2">

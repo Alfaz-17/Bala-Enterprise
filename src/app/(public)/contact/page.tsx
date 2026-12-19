@@ -5,7 +5,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import { connectToDatabase } from '@/lib/mongoose';
 import { SiteSettings } from '@/models/SiteSettings';
-import { buildPublicSiteInfo, SITE_URL } from '@/lib/site-config';
+import { buildPublicSiteInfo, DEFAULT_SITE_INFO, SITE_URL } from '@/lib/site-config';
 
 export const metadata: Metadata = {
   title: 'Contact Our Sales Desk & Factory | Bala Enterprise',
@@ -79,13 +79,13 @@ export default async function ContactPage() {
         '@type': 'ListItem',
         position: 1,
         name: 'Home',
-        item: 'https://www.balaenterprise.in',
+        item: SITE_URL,
       },
       {
         '@type': 'ListItem',
         position: 2,
         name: 'Contact Us',
-        item: 'https://www.balaenterprise.in/contact',
+        item: `${SITE_URL}/contact`,
       },
     ],
   };
@@ -95,18 +95,32 @@ export default async function ContactPage() {
     '@type': 'ContactPage',
     name: 'Contact Bala Enterprise',
     description: 'Contact details, phone number, email, and GIDC factory address of Bala Enterprise in Bhavnagar, Gujarat.',
-    url: 'https://www.balaenterprise.in/contact',
+    url: `${SITE_URL}/contact`,
     mainEntity: {
       '@type': 'LocalBusiness',
+      '@id': `${SITE_URL}/#organization`,
       name: 'Bala Enterprise',
+      url: SITE_URL,
       telephone: phoneDisplay,
       email: email,
+      taxID: DEFAULT_SITE_INFO.gstin,
+      areaServed: [
+        { '@type': 'City', name: 'Bhavnagar' },
+        { '@type': 'AdministrativeArea', name: 'Gujarat' },
+      ],
+      sameAs: [siteInfo.tradeindiaUrl, siteInfo.indiamartUrl, siteInfo.facebookUrl, siteInfo.instagramUrl, siteInfo.linkedinUrl, siteInfo.youtubeUrl].filter(Boolean),
+      openingHoursSpecification: [{
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+        opens: '09:00',
+        closes: '19:00',
+      }],
       address: {
         '@type': 'PostalAddress',
         streetAddress: address,
         addressLocality: 'Bhavnagar',
         addressRegion: 'Gujarat',
-        postalCode: '364001',
+        postalCode: '360041',
         addressCountry: 'IN',
       },
     },
@@ -116,11 +130,11 @@ export default async function ContactPage() {
     <div className="bg-[#F7EBDD] min-h-screen text-[#131312] relative overflow-hidden">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(contactPageSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(contactPageSchema).replace(/</g, '\\u003c') }}
       />
       {/* Engineering blueprint dot grid */}
       <div 

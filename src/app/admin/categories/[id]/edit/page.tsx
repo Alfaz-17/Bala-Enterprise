@@ -14,6 +14,12 @@ export default function EditCategoryPage() {
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [description, setDescription] = useState('');
+  const [imageAltText, setImageAltText] = useState('');
+  const [seoTitle, setSeoTitle] = useState('');
+  const [seoDescription, setSeoDescription] = useState('');
+  const [h1, setH1] = useState('');
+  const [intro, setIntro] = useState('');
+  const [faqsText, setFaqsText] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [sortOrder, setSortOrder] = useState(0);
@@ -32,6 +38,12 @@ export default function EditCategoryPage() {
           setName(category.name || '');
           setSlug(category.slug || '');
           setDescription(category.description || '');
+          setImageAltText(category.imageAltText || '');
+          setSeoTitle(category.seoTitle || '');
+          setSeoDescription(category.seoDescription || '');
+          setH1(category.h1 || '');
+          setIntro(category.intro || '');
+          setFaqsText(Array.isArray(category.faqs) ? category.faqs.map((faq: { question: string; answer: string }) => `${faq.question} | ${faq.answer}`).join('\n') : '');
           setImageUrl(category.imageUrl || '');
           setSortOrder(category.sortOrder || 0);
           setStatus(category.status || 'active');
@@ -54,13 +66,25 @@ export default function EditCategoryPage() {
       let finalImageUrl = imageUrl;
 
       if (imageFile) {
-        finalImageUrl = await uploadImage(imageFile);
+        finalImageUrl = (await uploadImage(imageFile, `${slug}-category`)).url;
       }
 
       const body = {
         name,
         slug,
         description,
+        imageAltText,
+        seoTitle,
+        seoDescription,
+        h1,
+        intro,
+        faqs: faqsText.split(/\r?\n/).flatMap((line) => {
+          const divider = line.indexOf('|');
+          if (divider < 1) return [];
+          const question = line.slice(0, divider).trim();
+          const answer = line.slice(divider + 1).trim();
+          return question && answer ? [{ question, answer }] : [];
+        }),
         imageUrl: finalImageUrl || undefined,
         sortOrder,
         status,
@@ -140,6 +164,15 @@ export default function EditCategoryPage() {
           />
         </div>
 
+        <section className="space-y-4 border border-border bg-muted/20 p-4">
+          <h2 className="font-semibold text-foreground">Category SEO</h2>
+          <div><label htmlFor="seoTitle" className="block text-sm font-medium text-foreground mb-1">SEO title ({seoTitle.length}/70)</label><input id="seoTitle" value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} maxLength={70} className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
+          <div><label htmlFor="seoDescription" className="block text-sm font-medium text-foreground mb-1">SEO description ({seoDescription.length}/170)</label><textarea id="seoDescription" value={seoDescription} onChange={(e) => setSeoDescription(e.target.value)} maxLength={170} rows={3} className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
+          <div><label htmlFor="h1" className="block text-sm font-medium text-foreground mb-1">Page heading (H1)</label><input id="h1" value={h1} onChange={(e) => setH1(e.target.value)} maxLength={180} className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
+          <div><label htmlFor="intro" className="block text-sm font-medium text-foreground mb-1">Category introduction</label><textarea id="intro" value={intro} onChange={(e) => setIntro(e.target.value)} maxLength={2000} rows={5} className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
+          <div><label htmlFor="faqs" className="block text-sm font-medium text-foreground mb-1">Category FAQs (one per line: question | answer)</label><textarea id="faqs" value={faqsText} onChange={(e) => setFaqsText(e.target.value)} rows={4} className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
+        </section>
+
         <ImageUpload
           label="Category Image"
           value={imageUrl}
@@ -147,6 +180,7 @@ export default function EditCategoryPage() {
           onFileReady={setImageFile}
           uploading={saving}
         />
+        <div><label htmlFor="imageAltText" className="block text-sm font-medium text-foreground mb-1">Category image alt text</label><input id="imageAltText" value={imageAltText} onChange={(e) => setImageAltText(e.target.value)} maxLength={250} className="w-full px-3 py-2 border border-input bg-background text-foreground" placeholder="Describe what this category image shows" /></div>
 
         <div>
           <label htmlFor="sortOrder" className="block text-sm font-medium text-foreground mb-1">

@@ -6,6 +6,9 @@ import Image from 'next/image';
 interface ImageItem {
   url: string;
   altText?: string;
+  caption?: string;
+  width?: number;
+  height?: number;
 }
 
 interface ImageGalleryProps {
@@ -15,6 +18,7 @@ interface ImageGalleryProps {
 
 export default function ImageGallery({ images, title }: ImageGalleryProps) {
   const [activeImage, setActiveImage] = useState(images[0]?.url || '');
+  const activeImageData = images.find((img) => img.url === activeImage);
 
   if (images.length === 0) {
     return (
@@ -28,15 +32,28 @@ export default function ImageGallery({ images, title }: ImageGalleryProps) {
     <div className="space-y-4">
       {/* Main Image */}
       <div className="relative h-64 sm:h-[400px] bg-zinc-100 border border-[#888780]/20 overflow-hidden">
-        <Image
-          src={activeImage}
-          alt={title}
-          fill
-          sizes="(max-w-768px) 100vw, 50vw"
-          priority
-          className="object-cover"
-        />
+        {activeImageData?.width && activeImageData?.height ? (
+          <Image
+            src={activeImage}
+            alt={activeImageData.altText || title}
+            width={activeImageData.width}
+            height={activeImageData.height}
+            sizes="(max-width: 768px) 100vw, 50vw"
+            priority
+            className="h-full w-full object-contain"
+          />
+        ) : (
+          <Image
+            src={activeImage}
+            alt={activeImageData?.altText || title}
+            fill
+            sizes="(max-width: 768px) 100vw, 50vw"
+            priority
+            className="object-contain"
+          />
+        )}
       </div>
+      {activeImageData?.caption && <p className="text-xs leading-relaxed text-muted-foreground">{activeImageData.caption}</p>}
 
       {/* Thumbnails */}
       {images.length > 1 && (
@@ -53,7 +70,7 @@ export default function ImageGallery({ images, title }: ImageGalleryProps) {
             >
               <Image
                 src={img.url}
-                alt={img.altText || `${title} ${index + 1}`}
+                alt={img.altText || `${title} view ${index + 1}`}
                 fill
                 sizes="80px"
                 className="object-cover"

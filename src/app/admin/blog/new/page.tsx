@@ -12,6 +12,7 @@ export default function NewBlogPostPage() {
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
   const [featuredImage, setFeaturedImage] = useState('');
+  const [featuredImageAltText, setFeaturedImageAltText] = useState('');
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [content, setContent] = useState('');
   const [metaDescription, setMetaDescription] = useState('');
@@ -27,7 +28,7 @@ export default function NewBlogPostPage() {
       let finalImageUrl = featuredImage;
 
       if (imageFile) {
-        finalImageUrl = await uploadImage(imageFile);
+        finalImageUrl = (await uploadImage(imageFile)).url;
       }
 
       const body = {
@@ -35,6 +36,7 @@ export default function NewBlogPostPage() {
         slug,
         content,
         featuredImage: finalImageUrl || undefined,
+        featuredImageAltText: featuredImageAltText || undefined,
         metaDescription: metaDescription || undefined,
         status,
         publishedAt: status === 'published' 
@@ -109,6 +111,7 @@ export default function NewBlogPostPage() {
           onFileReady={setImageFile}
           uploading={saving}
         />
+        <div><label htmlFor="featuredImageAltText" className="block text-sm font-medium text-foreground mb-1">Featured image alt text</label><input id="featuredImageAltText" value={featuredImageAltText} onChange={(e) => setFeaturedImageAltText(e.target.value)} maxLength={250} className="w-full px-3 py-2 border border-input bg-background text-foreground" placeholder="Describe what the featured image shows" /></div>
 
         <div>
           <label htmlFor="content" className="block text-sm font-medium text-foreground mb-1">

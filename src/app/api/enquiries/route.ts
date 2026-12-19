@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { connectToDatabase } from '@/lib/mongoose';
 import { Enquiry } from '@/models/Enquiry';
+import { Product } from '@/models/Product';
 import { createEnquirySchema, updateEnquiryStatusSchema } from '@/lib/validations';
 import {
   successResponse,
@@ -26,7 +27,7 @@ export async function GET(request: NextRequest) {
 
     const total = await Enquiry.countDocuments(filter);
     const enquiries = await Enquiry.find(filter)
-      .populate('product', 'name slug')
+      .populate({ path: 'product', select: 'name slug', model: Product })
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)

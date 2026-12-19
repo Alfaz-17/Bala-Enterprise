@@ -52,7 +52,7 @@ export default function NewProjectPage() {
       const uploadedUrls = [...images];
       const uploadPromises = imageFiles.map(async (file, i) => {
         if (file) {
-          uploadedUrls[i] = await uploadImage(file);
+          uploadedUrls[i] = (await uploadImage(file)).url;
         }
       });
       await Promise.all(uploadPromises);
