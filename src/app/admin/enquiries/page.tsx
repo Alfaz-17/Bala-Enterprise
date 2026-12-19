@@ -28,6 +28,7 @@ export default function AdminEnquiriesPage() {
   const [enquiries, setEnquiries] = useState<EnquiryRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('');
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     fetchEnquiries();
@@ -35,13 +36,23 @@ export default function AdminEnquiriesPage() {
 
   async function fetchEnquiries() {
     setLoading(true);
+    setLoadError('');
     const url = statusFilter
       ? `/api/enquiries?status=${statusFilter}&limit=50`
       : '/api/enquiries?limit=50';
-    const res = await fetch(url);
-    const json = await res.json();
-    setEnquiries(json.data?.data || []);
-    setLoading(false);
+    try {
+      const res = await fetch(url);
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error?.message || 'Could not load enquiries. Please refresh and try again.');
+      }
+      setEnquiries(json.data?.data || []);
+    } catch (error) {
+      setEnquiries([]);
+      setLoadError(error instanceof Error ? error.message : 'Could not load enquiries. Please refresh and try again.');
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function updateStatus(id: string, status: string) {
@@ -120,6 +131,10 @@ export default function AdminEnquiriesPage() {
       {loading ? (
         <div className="flex items-center justify-center h-64 text-muted-foreground">
           Loading...
+        </div>
+      ) : loadError ? (
+        <div role="alert" className="border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+          {loadError}
         </div>
       ) : (
         <div className="bg-card border border-border overflow-x-auto">

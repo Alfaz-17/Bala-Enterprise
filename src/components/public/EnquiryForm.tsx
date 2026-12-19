@@ -27,7 +27,8 @@ export default function EnquiryForm({
     e.preventDefault();
     setLoading(true);
 
-    const formData = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const formData = new FormData(form);
     const body = {
       name: formData.get('name') as string,
       phone: formData.get('phone') as string,
@@ -50,7 +51,7 @@ export default function EnquiryForm({
 
       toast.success('We received your request! Our team will call you back shortly.');
       trackLeadSubmission({ sourcePage, productId, productName });
-      e.currentTarget.reset();
+      form.reset();
       setSubmitted(true);
       if (onSuccess) onSuccess();
     } catch (err: any) {
