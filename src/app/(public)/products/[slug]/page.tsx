@@ -9,7 +9,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import Image from 'next/image';
 import { buildPublicSiteInfo, SITE_URL, toAbsoluteUrl } from '@/lib/site-config';
 import { getSiteSettingsMap } from '@/lib/site-data.server';
-import { safeJsonLd, trimMetaText } from '@/lib/seo';
+import { buildPageSeoTitle, buildSafeProductSeoDescription, safeJsonLd } from '@/lib/seo';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -34,6 +34,7 @@ async function getProductDetails(slug: string) {
     .sort({ sortOrder: 1 })
     .select('url isPrimary altText caption imageType width height')
     .lean();
+  const usedAltTexts = new Set<string>();
 
   return {
     ...product,
@@ -45,15 +46,26 @@ async function getProductDetails(slug: string) {
         _id: String((product.category as any)._id),
         }
       : undefined,
-    images: images.map((img) => ({
-      url: img.url,
-      isPrimary: img.isPrimary,
-      altText: img.altText,
-      caption: img.caption,
-      imageType: img.imageType,
-      width: img.width,
-      height: img.height,
-    })),
+    images: images.map((img, index) => {
+      const storedAlt = img.altText?.trim();
+      const isGenericAlt = !storedAlt || storedAlt.toLowerCase() === product.name.trim().toLowerCase();
+      const candidateAlt = isGenericAlt ? img.caption?.trim() : storedAlt;
+      const isDuplicateAlt = candidateAlt && usedAltTexts.has(candidateAlt.toLowerCase());
+      const altText = candidateAlt && !isDuplicateAlt
+        ? candidateAlt
+        : `${product.h1 || product.name} product image ${index + 1} from Bala Enterprise, Bhavnagar`;
+      usedAltTexts.add(altText.toLowerCase());
+
+      return {
+        url: img.url,
+        isPrimary: img.isPrimary,
+        altText,
+        caption: img.caption,
+        imageType: img.imageType,
+        width: img.width,
+        height: img.height,
+      };
+    }),
   };
 }
 
@@ -84,15 +96,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
-  const capacityLabel = getCapacityLabel(product);
-  const capacityInfo = capacityLabel ? `${capacityLabel} ` : '';
-  const tradeLabel = product.manufacturerType === 'supplied' ? 'Supplier' : product.manufacturerType === 'manufactured' ? 'Manufacturer' : '';
-  const title = trimMetaText(product.seoTitle || `${capacityInfo}${product.name}${tradeLabel ? ` ${tradeLabel}` : ''} in Bhavnagar | Bala Enterprise`, 70);
-  const description = trimMetaText(product.seoDescription || product.shortIntro || product.shortDescription ||
-    `Request specifications and a quotation for ${product.name}${capacityLabel ? ` (${capacityLabel})` : ''} from Bala Enterprise, Bhavnagar, Gujarat.`, 170);
-  const imageUrls = product.images?.map((img) => ({
+  const title = buildPageSeoTitle(product.seoTitle || product.h1 || product.name);
+  const description = buildSafeProductSeoDescription(
+    product.h1 || product.name,
+    product.seoDescription || product.shortIntro || product.shortDescription,
+  );
+  const imageUrls = product.images?.map((img, index) => ({
     url: img.url,
-    alt: img.altText || `${product.name}${capacityLabel ? ` ${capacityLabel}` : ''} - Bala Enterprise`,
+    alt: img.altText || img.caption || `${product.h1 || product.name} product image ${index + 1} from Bala Enterprise, Bhavnagar`,
   })) || [];
   const canonicalUrl = `${SITE_URL}/products/${product.slug}`;
 
@@ -153,7 +164,8 @@ export default async function ProductDetailPage({ params }: PageProps) {
   const productImages = (product.images || [])
     .map((img) => toAbsoluteUrl(img.url))
     .filter((url): url is string => Boolean(url));
-  const productDescription = product.shortIntro || product.shortDescription || product.fullDescription || '';
+  const productDescription = product.shortIntro || product.shortDescription || product.fullDescription ||
+    buildSafeProductSeoDescription(product.h1 || product.name, product.seoDescription);
   const availability = product.availabilityStatus === 'in_stock'
     ? 'https://schema.org/InStock'
     : product.availabilityStatus === 'out_of_stock'
@@ -285,9 +297,9 @@ export default async function ProductDetailPage({ params }: PageProps) {
             <h1 className="heading-display uppercase text-white font-black">
               {product.h1 || `${capacityInfo}${product.name}`}
             </h1>
-            {product.shortIntro && (
-              <p className="max-w-3xl text-sm sm:text-base leading-relaxed text-white/75">{product.shortIntro}</p>
-            )}
+            <p className="max-w-3xl text-sm sm:text-base leading-relaxed text-white/75">
+              {product.shortIntro || product.shortDescription || buildSafeProductSeoDescription(product.h1 || product.name, product.seoDescription)}
+            </p>
             {product.modelNumber && (
               <p className="label-tech !text-white/60">Model Reference: {product.modelNumber}</p>
             )}

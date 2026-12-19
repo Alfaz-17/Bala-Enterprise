@@ -8,7 +8,7 @@ import { Category } from '@/models/Category';
 import { Product } from '@/models/Product';
 import { ProductImage } from '@/models/ProductImage';
 import ProductCard from '@/components/public/ProductCard';
-import { safeJsonLd, trimMetaText } from '@/lib/seo';
+import { buildPageSeoTitle, buildSafeCategorySeoDescription, safeJsonLd } from '@/lib/seo';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -52,9 +52,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!data) return { title: 'Category Not Found | Bala Enterprise', robots: { index: false, follow: false } };
 
   const category = data.category;
-  const title = trimMetaText(category.seoTitle || `${category.name} | Industrial Equipment | Bala Enterprise`, 70);
-  const description = trimMetaText(category.seoDescription || category.intro || category.description ||
-    `Explore ${category.name} from Bala Enterprise, Bhavnagar, Gujarat. Request product specifications and a quotation from our sales team.`, 170);
+  const title = buildPageSeoTitle(category.seoTitle || category.h1 || `${category.name} equipment`);
+  const description = buildSafeCategorySeoDescription(category.h1 || category.name, category.seoDescription || category.intro || category.description);
   const image = category.imageUrl ? toAbsoluteUrl(category.imageUrl) : null;
   const url = `${SITE_URL}/products/category/${category.slug}`;
 
@@ -145,7 +144,9 @@ export default async function CategoryPage({ params }: PageProps) {
             <div>
               <p className="label-tech text-[#D85A30]">Bala Enterprise · Bhavnagar, Gujarat</p>
               <h1 className="heading-display mt-2 font-black uppercase">{category.h1 || category.name}</h1>
-              {(category.intro || category.description) && <p className="mt-4 max-w-3xl text-sm sm:text-base leading-relaxed text-white/75">{category.intro || category.description}</p>}
+              <p className="mt-4 max-w-3xl text-sm sm:text-base leading-relaxed text-white/75">
+                {category.intro || category.description || buildSafeCategorySeoDescription(category.h1 || category.name)}
+              </p>
             </div>
             {imageUrl && <div className="relative aspect-[4/3] overflow-hidden border border-white/10 bg-white/5"><Image src={imageUrl} alt={category.imageAltText || `${category.name} equipment from Bala Enterprise`} fill priority sizes="(max-width: 768px) 100vw, 320px" className="object-contain" /></div>}
           </div>

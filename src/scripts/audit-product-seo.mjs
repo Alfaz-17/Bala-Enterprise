@@ -43,9 +43,9 @@ try {
     const missing = [];
     const seoTitle = product.seoTitle?.trim() || '';
     const seoDescription = product.seoDescription?.trim() || '';
-    if (!seoTitle) missing.push('SEO title');
+    if (!seoTitle) missing.push('custom SEO title (generated fallback used)');
     else if (seoTitle.length > 60) missing.push(`SEO title too long (${seoTitle.length}/60)`);
-    if (!seoDescription) missing.push('SEO description');
+    if (!seoDescription) missing.push('custom SEO description (generated fallback used)');
     else if (seoDescription.length < 120 || seoDescription.length > 155) {
       missing.push(`SEO description length (${seoDescription.length}; target 120-155)`);
     }
