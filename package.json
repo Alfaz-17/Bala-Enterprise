@@ -14,6 +14,8 @@
     "seed:blogs": "npx tsx src/scripts/seed-blogs.ts",
     "seo:audit": "node src/scripts/audit-product-seo.mjs",
     "products:export": "node src/scripts/export-products-csv.mjs",
+    "catalog:correct-categories": "node src/scripts/correct-product-categories.mjs",
+    "catalog:merge-duplicates": "node src/scripts/merge-sheet-duplicates.mjs",
     "images:migrate-tistatic": "node src/scripts/migrate-tistatic-product-images.mjs"
   },
   "dependencies": {
