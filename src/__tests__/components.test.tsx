@@ -37,5 +37,9 @@ describe('Public Layout Components', () => {
     expect(screen.getByText('GST certified manufacturer of heavy-duty overhead cranes, wire rope hoists, winches, stackers, and hand pallet trucks serving factories & GIDC industrial plants across Gujarat and India.')).toBeInTheDocument();
     expect(screen.getByText('Quick Links')).toBeInTheDocument();
     expect(screen.getAllByText('Contact Us').length).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy-policy');
+    expect(screen.getByRole('link', { name: 'Terms of Supply' })).toHaveAttribute('href', '/terms');
+    expect(screen.getByRole('link', { name: 'Shipping' })).toHaveAttribute('href', '/shipping');
+    expect(screen.getByRole('link', { name: 'Warranty' })).toHaveAttribute('href', '/warranty');
   });
 });

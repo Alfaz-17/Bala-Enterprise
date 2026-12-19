@@ -4,6 +4,8 @@ import { ShieldCheck, CheckCircle2, Award, Phone, FileCheck, ShieldAlert, Factor
 import type { Metadata } from 'next';
 import { connectToDatabase } from '@/lib/mongoose';
 import { SiteSettings } from '@/models/SiteSettings';
+import TrackedLink from '@/components/analytics/TrackedLink';
+import { buildPublicSiteInfo, SITE_URL } from '@/lib/site-config';
 
 export const metadata: Metadata = {
   title: 'About Our Factory & Manufacturing Process | Bala Enterprise',
@@ -11,6 +13,13 @@ export const metadata: Metadata = {
     'ISO 9001:2015 certified manufacturer of overhead cranes, wire rope hoists, and electric winches in Bhavnagar GIDC, Gujarat. Learn how we build and test your heavy lifting machines.',
   alternates: {
     canonical: '/about',
+  },
+  openGraph: {
+    title: 'About Our Factory & Manufacturing Process | Bala Enterprise',
+    description:
+      'ISO 9001:2015 certified manufacturer of overhead cranes, wire rope hoists, and electric winches in Bhavnagar, Gujarat.',
+    url: `${SITE_URL}/about`,
+    type: 'website',
   },
 };
 
@@ -24,8 +33,9 @@ export default async function AboutPage() {
     settingsMap[s.settingKey] = s.settingValue;
   }
 
-  const phoneDisplay = settingsMap.phone_number || '+91 98252 14214';
-  const phoneLink = phoneDisplay.replace(/\s+/g, '');
+  const siteInfo = buildPublicSiteInfo(settingsMap);
+  const phoneDisplay = siteInfo.phoneDisplay;
+  const phoneLink = siteInfo.phone;
   const stats = [
     { label: 'Years Experience', value: '15+' },
     { label: 'Cranes & Hoists Built', value: '500+' },
@@ -445,13 +455,16 @@ export default async function AboutPage() {
             >
               Get Price Quote
             </Link>
-            <a
+            <TrackedLink
               href={`tel:${phoneLink}`}
+              trackingType="phone"
+              trackingSource="about-cta"
+              trackingPhone={phoneLink}
               className="px-5 py-3 border border-white/20 hover:border-white text-white text-xs font-bold uppercase tracking-wider transition-colors flex items-center gap-2 rounded-none"
             >
               <Phone className="h-4 w-4 text-[#D85A30]" />
               Call {phoneDisplay}
-            </a>
+            </TrackedLink>
           </div>
         </div>
       </section>

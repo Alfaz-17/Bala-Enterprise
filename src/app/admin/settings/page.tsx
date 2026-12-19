@@ -22,6 +22,7 @@ const settingFields = [
   { key: 'indiamart_url', label: 'IndiaMART Profile URL', placeholder: 'https://www.indiamart.com/balaenterprises-gujarat/profile.html' },
   { key: 'google_site_verification', label: 'Google Site Verification Code', placeholder: 'google1a9235a9002fce74 or meta content value' },
   { key: 'bing_site_verification', label: 'Bing Site Verification Code', placeholder: 'msvalidate.01 content value' },
+  { key: 'ga4_measurement_id', label: 'Google Analytics 4 Measurement ID', placeholder: 'G-XXXXXXXXXX' },
 ];
 
 export default function AdminSettingsPage() {

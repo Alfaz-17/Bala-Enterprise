@@ -13,6 +13,7 @@ import ProductCard from '@/components/public/ProductCard';
 import FactoryGallery from '@/components/public/FactoryGallery';
 import HeroCategoriesBento from '@/components/public/HeroCategoriesBento';
 import type { Metadata } from 'next';
+import { buildPublicSiteInfo, SITE_URL } from '@/lib/site-config';
 
 export const metadata: Metadata = {
   title: 'Bala Enterprise | EOT Crane Manufacturer & Material Handling Equipment India',
@@ -112,34 +113,35 @@ async function getHomePageData() {
 
 export default async function HomePage() {
   const { categories, products, testimonials, settings } = await getHomePageData();
+  const siteInfo = buildPublicSiteInfo(settings);
 
   const sameAsLinks = [
-    settings.tradeindia_url || 'https://www.tradeindia.com/bala-enterprise-24235777/',
-    settings.indiamart_url || 'https://www.indiamart.com/balaenterprises-gujarat/profile.html?srsltid=AfmBOoo-CME_id8olb_pyMrBd8IurDJTfC_G5k_UzNsao729y8RASlvF',
-  ];
-  if (settings.facebook_url) sameAsLinks.push(settings.facebook_url);
-  if (settings.instagram_url) sameAsLinks.push(settings.instagram_url);
-  if (settings.linkedin_url) sameAsLinks.push(settings.linkedin_url);
-  if (settings.youtube_url) sameAsLinks.push(settings.youtube_url);
+    siteInfo.tradeindiaUrl,
+    siteInfo.indiamartUrl,
+    siteInfo.facebookUrl,
+    siteInfo.instagramUrl,
+    siteInfo.linkedinUrl,
+    siteInfo.youtubeUrl,
+  ].filter(Boolean);
 
   const localBusinessSchema = {
     '@context': 'https://schema.org',
     '@type': 'LocalBusiness',
-    '@id': 'https://www.balaenterprise.in/#organization',
+    '@id': `${SITE_URL}/#organization`,
     name: 'Bala Enterprise',
-    url: 'https://www.balaenterprise.in',
-    logo: 'https://www.balaenterprise.in/logo.png',
-    image: 'https://www.balaenterprise.in/Images_Factory/inside_factory.png',
+    url: SITE_URL,
+    logo: `${SITE_URL}/logo.png`,
+    image: `${SITE_URL}/Images_Factory/inside_factory.png`,
     description:
-      'GST certified manufacturer of overhead cranes, wire rope hoists, winches, stackers, pallet trucks, and industrial lifting equipment in Bhavnagar GIDC, Gujarat.',
-    telephone: settings.phone_number || '+919825214214',
-    email: settings.email || 'info@balaenterprise.com',
+      'GST certified manufacturer of overhead cranes, wire rope hoists, winches, stackers, pallet trucks, and industrial lifting equipment in Bhavnagar, Gujarat.',
+    telephone: siteInfo.phone,
+    email: siteInfo.email,
     address: {
       '@type': 'PostalAddress',
-      streetAddress: settings.address || 'Bala Enterprise Factory, Bhavnagar GIDC Industrial Area',
+      streetAddress: siteInfo.address,
       addressLocality: 'Bhavnagar',
       addressRegion: 'Gujarat',
-      postalCode: '364001',
+      postalCode: '360041',
       addressCountry: 'IN',
     },
     geo: {

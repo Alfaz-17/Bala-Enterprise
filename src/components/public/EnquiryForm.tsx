@@ -3,10 +3,12 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { CheckCircle2 } from 'lucide-react';
+import { trackLeadSubmission } from '@/lib/analytics';
 
 interface EnquiryFormProps {
   sourcePage: string;
   productId?: string;
+  productName?: string;
   defaultMessage?: string;
   onSuccess?: () => void;
 }
@@ -14,6 +16,7 @@ interface EnquiryFormProps {
 export default function EnquiryForm({
   sourcePage,
   productId,
+  productName,
   defaultMessage = '',
   onSuccess,
 }: EnquiryFormProps) {
@@ -46,6 +49,7 @@ export default function EnquiryForm({
       }
 
       toast.success('We received your request! Our team will call you back shortly.');
+      trackLeadSubmission({ sourcePage, productId, productName });
       e.currentTarget.reset();
       setSubmitted(true);
       if (onSuccess) onSuccess();

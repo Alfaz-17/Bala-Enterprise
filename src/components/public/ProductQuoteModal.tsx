@@ -61,6 +61,7 @@ export default function ProductQuoteModal({
             <div className="relative z-10">
               <EnquiryForm
                 productId={productId}
+                productName={productName}
                 sourcePage={`product-detail:${slug}`}
                 defaultMessage={`Hello! Please send a formal quotation and technical drawing for the ${productName}.`}
                 onSuccess={() => setIsOpen(false)}

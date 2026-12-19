@@ -20,12 +20,16 @@ export async function proxy(request: NextRequest) {
       if (!isLoginPage) {
         const callbackUrl = encodeURIComponent(pathname + search);
         const loginUrl = new URL(`/admin/login?callbackUrl=${callbackUrl}`, request.url);
-        return NextResponse.redirect(loginUrl);
+        const res = NextResponse.redirect(loginUrl);
+        res.headers.set('X-Robots-Tag', 'noindex, nofollow');
+        return res;
       }
     } else {
       // If logged in and trying to access /admin/login, redirect to /admin
       if (isLoginPage) {
-        return NextResponse.redirect(new URL('/admin', request.url));
+        const res = NextResponse.redirect(new URL('/admin', request.url));
+        res.headers.set('X-Robots-Tag', 'noindex, nofollow');
+        return res;
       }
     }
   }
@@ -53,13 +57,23 @@ export async function proxy(request: NextRequest) {
       if (!token) {
         return new NextResponse(
           JSON.stringify({ success: false, error: 'Unauthorized' }),
-          { status: 401, headers: { 'Content-Type': 'application/json' } }
+          {
+            status: 401,
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Robots-Tag': 'noindex, nofollow',
+            },
+          }
         );
       }
     }
   }
 
-  return NextResponse.next();
+  const response = NextResponse.next();
+  if (pathname.startsWith('/admin') || pathname.startsWith('/api')) {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  }
+  return response;
 }
 
 export const config = {

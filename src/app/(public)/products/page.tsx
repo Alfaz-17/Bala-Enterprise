@@ -5,18 +5,91 @@ import { ProductImage } from '@/models/ProductImage';
 import ProductListing from '@/components/public/ProductListing';
 import type { Metadata } from 'next';
 import Image from 'next/image';
-
-export const metadata: Metadata = {
-  title: 'Industrial Cranes & Hoists Catalog | Bala Enterprise',
-  description:
-    'Browse wire rope hoists, chain blocks, stackers, pallet trucks, winches, cranes, and industrial lifting equipment from Bala Enterprise.',
-  alternates: {
-    canonical: '/products',
-  },
-};
+import { notFound } from 'next/navigation';
+import { SITE_URL } from '@/lib/site-config';
 
 interface ProductsPageProps {
   searchParams: Promise<{ category?: string; search?: string }>;
+}
+
+export async function generateMetadata({
+  searchParams,
+}: ProductsPageProps): Promise<Metadata> {
+  const { category, search } = await searchParams;
+  const trimmedSearch = search?.trim();
+
+  if (trimmedSearch) {
+    const title = `Search: "${trimmedSearch}" | Industrial Cranes & Hoists Catalog`;
+    const description = `Internal catalog search results for "${trimmedSearch}" at Bala Enterprise.`;
+    return {
+      title,
+      description,
+      robots: {
+        index: false,
+        follow: true,
+      },
+      alternates: {
+        canonical: '/products',
+      },
+      openGraph: {
+        title,
+        description,
+        url: `${SITE_URL}/products`,
+        type: 'website',
+      },
+    };
+  }
+
+  if (category) {
+    await connectToDatabase();
+    const categoryDoc = await Category.findOne({
+      slug: category,
+      status: 'active',
+    })
+      .select('name slug description')
+      .lean();
+
+    if (!categoryDoc) {
+      notFound();
+    }
+
+    const title = `${categoryDoc.name} | Industrial Lifting Equipment Catalog`;
+    const description =
+      categoryDoc.description ||
+      `Browse ${categoryDoc.name} machinery and specifications from Bala Enterprise, Bhavnagar.`;
+
+    return {
+      title,
+      description,
+      alternates: {
+        canonical: '/products',
+      },
+      openGraph: {
+        title,
+        description,
+        url: `${SITE_URL}/products`,
+        type: 'website',
+      },
+    };
+  }
+
+  const defaultTitle = 'Industrial Cranes & Hoists Catalog | Bala Enterprise';
+  const defaultDescription =
+    'Browse wire rope hoists, chain blocks, stackers, pallet trucks, winches, cranes, and industrial lifting equipment from Bala Enterprise.';
+
+  return {
+    title: defaultTitle,
+    description: defaultDescription,
+    alternates: {
+      canonical: '/products',
+    },
+    openGraph: {
+      title: defaultTitle,
+      description: defaultDescription,
+      url: `${SITE_URL}/products`,
+      type: 'website',
+    },
+  };
 }
 
 async function getProductsCatalogData(categorySlug?: string, search?: string) {
@@ -29,21 +102,33 @@ async function getProductsCatalogData(categorySlug?: string, search?: string) {
   const filter: Record<string, any> = { status: 'active' };
 
   if (categorySlug) {
-    const categoryDoc = await Category.findOne({ slug: categorySlug }).lean();
-    if (categoryDoc) {
-      filter.category = categoryDoc._id;
+    const categoryDoc = await Category.findOne({
+      slug: categorySlug,
+      status: 'active',
+    }).lean();
+    if (!categoryDoc) {
+      return {
+        categoryNotFound: true,
+        categories: [],
+        products: [],
+      };
     }
+    filter.category = categoryDoc._id;
   }
 
-  if (search) {
+  if (search && search.trim()) {
+    const escaped = search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     filter.$or = [
-      { name: { $regex: search, $options: 'i' } },
-      { modelNumber: { $regex: search, $options: 'i' } },
-      { shortDescription: { $regex: search, $options: 'i' } }
+      { name: { $regex: escaped, $options: 'i' } },
+      { modelNumber: { $regex: escaped, $options: 'i' } },
+      { shortDescription: { $regex: escaped, $options: 'i' } },
     ];
   }
 
-  const products = await Product.find(filter).sort({ createdAt: -1 }).lean();
+  const products = await Product.find(filter)
+    .populate('category', 'name slug')
+    .sort({ createdAt: -1 })
+    .lean();
 
   // Load primary image thumbnails
   const productIds = products.map((p) => p._id);
@@ -59,11 +144,15 @@ async function getProductsCatalogData(categorySlug?: string, search?: string) {
   const mappedProducts = products.map((p) => ({
     ...p,
     _id: String(p._id),
-    category: String(p.category),
+    category:
+      p.category && typeof p.category === 'object'
+        ? { name: (p.category as any).name, slug: (p.category as any).slug }
+        : String(p.category),
     thumbnail: thumbMap.get(String(p._id)) || undefined,
   }));
 
   return {
+    categoryNotFound: false,
     categories: categories.map((c) => ({
       _id: String(c._id),
       name: c.name,
@@ -75,7 +164,12 @@ async function getProductsCatalogData(categorySlug?: string, search?: string) {
 
 export default async function ProductsPage({ searchParams }: ProductsPageProps) {
   const { category, search } = await searchParams;
-  const { categories, products } = await getProductsCatalogData(category, search);
+  const { categoryNotFound, categories, products } =
+    await getProductsCatalogData(category, search);
+
+  if (categoryNotFound) {
+    notFound();
+  }
 
   const breadcrumbSchema = {
     '@context': 'https://schema.org',

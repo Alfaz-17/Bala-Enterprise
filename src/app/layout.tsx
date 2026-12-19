@@ -1,25 +1,14 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { cn } from "@/lib/utils";
-import { connectToDatabase } from "@/lib/mongoose";
-import { SiteSettings } from "@/models/SiteSettings";
+import GoogleAnalytics from "@/components/analytics/GoogleAnalytics";
+import { SITE_URL } from "@/lib/site-config";
+import { getSiteSettingsMap } from "@/lib/site-data.server";
 
 export async function generateMetadata(): Promise<Metadata> {
-  let googleVerification = "";
-  let bingVerification = "";
-
-  try {
-    await connectToDatabase();
-    const settings = await SiteSettings.find().lean();
-    const settingsMap: Record<string, string> = {};
-    for (const s of settings) {
-      settingsMap[s.settingKey] = s.settingValue;
-    }
-    googleVerification = settingsMap.google_site_verification || "";
-    bingVerification = settingsMap.bing_site_verification || "";
-  } catch (error) {
-    console.error("Failed to fetch SEO settings from DB, using fallback defaults.", error);
-  }
+  const settingsMap = await getSiteSettingsMap();
+  const googleVerification = settingsMap.google_site_verification || "";
+  const bingVerification = settingsMap.bing_site_verification || "";
 
   const verification: Metadata['verification'] = {};
   if (googleVerification) {
@@ -32,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 
   return {
-    metadataBase: new URL("https://www.balaenterprise.in"),
+    metadataBase: new URL(SITE_URL),
     title: {
       default: "Bala Enterprise | Cranes, Hoists & Winches in Bhavnagar",
       template: "%s | Bala Enterprise"
@@ -60,7 +49,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       title: "Bala Enterprise | Cranes, Hoists & Winches in Bhavnagar",
       description: "GST certified manufacturer of cranes, hoists, winches, stackers, pallet trucks, and industrial lifting equipment for factories across Gujarat.",
-      url: "https://www.balaenterprise.in",
+      url: SITE_URL,
       siteName: "Bala Enterprise",
       images: [
         {
@@ -76,18 +65,27 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const settingsMap = await getSiteSettingsMap();
+  const gaId =
+    process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ||
+    settingsMap.ga4_measurement_id ||
+    "";
+
   return (
     <html
       lang="en"
       data-scroll-behavior="smooth"
       className={cn("h-full", "antialiased", "font-sans")}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <GoogleAnalytics gaId={gaId} />
+        {children}
+      </body>
     </html>
   );
 }

@@ -20,6 +20,7 @@ interface ProductData {
   shortDescription?: string;
   thumbnail?: string;
   priceDisplay?: string;
+  category?: { name?: string; slug?: string } | string;
 }
 
 interface ProductListingProps {
@@ -34,10 +35,7 @@ export default function ProductListing({
   const router = useRouter();
   const searchParams = useSearchParams();
   const activeCategory = searchParams.get('category') || '';
-
-  const filteredProducts = activeCategory
-    ? initialProducts.filter(() => true)
-    : initialProducts;
+  const filteredProducts = initialProducts;
 
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 9;
@@ -58,7 +56,8 @@ export default function ProductListing({
     } else {
       params.delete('category');
     }
-    router.push(`/products?${params.toString()}`);
+    const query = params.toString();
+    router.push(query ? `/products?${query}` : '/products');
   }
 
   return (

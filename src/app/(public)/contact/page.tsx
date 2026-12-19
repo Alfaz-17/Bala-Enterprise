@@ -1,9 +1,11 @@
 import { Phone, Mail, MapPin, Clock, ShieldCheck } from 'lucide-react';
 import EnquiryForm from '@/components/public/EnquiryForm';
+import TrackedLink from '@/components/analytics/TrackedLink';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import { connectToDatabase } from '@/lib/mongoose';
 import { SiteSettings } from '@/models/SiteSettings';
+import { buildPublicSiteInfo, SITE_URL } from '@/lib/site-config';
 
 export const metadata: Metadata = {
   title: 'Contact Our Sales Desk & Factory | Bala Enterprise',
@@ -11,6 +13,13 @@ export const metadata: Metadata = {
     'Contact Bala Enterprise at Bhavnagar GIDC, Gujarat. Request custom gantry crane quotes, EOT drawing layouts, and pricing details from our engineering desk.',
   alternates: {
     canonical: '/contact',
+  },
+  openGraph: {
+    title: 'Contact Our Sales Desk & Factory | Bala Enterprise',
+    description:
+      'Contact Bala Enterprise in Bhavnagar, Gujarat. Request custom crane quotes, layout drawings, and pricing details from our engineering desk.',
+    url: `${SITE_URL}/contact`,
+    type: 'website',
   },
 };
 
@@ -24,11 +33,12 @@ export default async function ContactPage() {
     settingsMap[s.settingKey] = s.settingValue;
   }
 
-  const phoneDisplay = settingsMap.phone_number || '+91 98252 14214';
-  const phoneLink = phoneDisplay.replace(/\s+/g, '');
-  const email = settingsMap.email || 'info@balaenterprise.com';
-  const address = settingsMap.address || 'Bala Enterprise Plant, GIDC Industrial Area, Bhavnagar - 364001, Gujarat, India';
-  const googleMapsUrl = settingsMap.google_maps_url || 'https://maps.google.com/?q=Bhavnagar+GIDC+Gujarat+India';
+  const siteInfo = buildPublicSiteInfo(settingsMap);
+  const phoneDisplay = siteInfo.phoneDisplay;
+  const phoneLink = siteInfo.phone;
+  const email = siteInfo.email;
+  const address = siteInfo.address;
+  const googleMapsUrl = siteInfo.googleMapsUrl;
 
   const contactDetails = [
     {
@@ -37,12 +47,13 @@ export default async function ContactPage() {
       details: phoneDisplay,
       sub: 'Mon-Sat, 9:00 AM - 7:00 PM IST',
       href: `tel:${phoneLink}`,
+      trackingType: 'phone' as const,
     },
     {
       icon: <Mail className="h-5 w-5 text-[#D85A30]" />,
       title: 'Email Support',
       details: email,
-      sub: 'Sales: sales@balaenterprise.com',
+      sub: 'Direct response within 24 business hours',
       href: `mailto:${email}`,
     },
     {
@@ -200,14 +211,26 @@ export default async function ContactPage() {
                         {detail.title}
                       </h4>
                       {detail.href ? (
-                        <a
-                          href={detail.href}
-                          target={detail.href.startsWith('http') ? '_blank' : undefined}
-                          rel={detail.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-                          className="block text-xs sm:text-sm font-bold text-[#D85A30] hover:underline"
-                        >
-                          {detail.details}
-                        </a>
+                        detail.trackingType === 'phone' ? (
+                          <TrackedLink
+                            href={detail.href}
+                            trackingType="phone"
+                            trackingSource="contact-page"
+                            trackingPhone={phoneLink}
+                            className="block text-xs sm:text-sm font-bold text-[#D85A30] hover:underline"
+                          >
+                            {detail.details}
+                          </TrackedLink>
+                        ) : (
+                          <a
+                            href={detail.href}
+                            target={detail.href.startsWith('http') ? '_blank' : undefined}
+                            rel={detail.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                            className="block text-xs sm:text-sm font-bold text-[#D85A30] hover:underline"
+                          >
+                            {detail.details}
+                          </a>
+                        )
                       ) : (
                         <p className="text-xs sm:text-sm font-bold text-[#131312]">{detail.details}</p>
                       )}

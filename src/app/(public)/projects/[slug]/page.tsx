@@ -7,6 +7,7 @@ import { ArrowLeft, Calendar, MapPin, Building, Package2 } from 'lucide-react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Image from 'next/image';
+import { SITE_URL } from '@/lib/site-config';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -53,11 +54,23 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 
   const industryInfo = project.industryType ? ` for the ${project.industryType} Industry` : '';
+  const title = `${project.title} | Bala Enterprise Portfolio`;
+  const description =
+    project.description ||
+    `Case study on our crane commissioning installation located in ${project.location || 'India'}${industryInfo}.`;
+
   return {
-    title: `${project.title} | Bala Enterprise Portfolio`,
-    description:
-      project.description ||
-      `Case study on our crane commissioning installation located in ${project.location || 'India'}${industryInfo}.`,
+    title,
+    description,
+    alternates: {
+      canonical: `/projects/${project.slug}`,
+    },
+    openGraph: {
+      title,
+      description,
+      url: `${SITE_URL}/projects/${project.slug}`,
+      type: 'article',
+    },
   };
 }
 
@@ -205,7 +218,7 @@ export default async function ProjectDetailPage({ params }: PageProps) {
                 Contact our factory for customized industrial material handling setups to suit your factory specifications.
               </p>
               <Link
-                href="/#enquire"
+                href="/contact"
                 className="block w-full text-center py-2.5 bg-[#D85A30] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#c24a24] transition-colors rounded-sm"
               >
                 Request Quotation

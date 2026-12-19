@@ -1,9 +1,14 @@
+import type { Metadata } from 'next';
 import AdminSessionProvider from '@/components/admin/SessionProvider';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import { AdminToaster } from '@/components/admin/AdminToaster';
 
-export const metadata = {
+export const metadata: Metadata = {
   title: 'Admin | Bala Enterprise',
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default function AdminLayout({
