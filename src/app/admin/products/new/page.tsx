@@ -354,16 +354,44 @@ export default function NewProductPage() {
       const data = json.data;
       if (data.name) {
         setName(data.name);
-        setSlug(data.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''));
+        setSlug(
+          data.slug ||
+            data.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
+        );
       }
       if (data.modelNumber) setModelNumber(data.modelNumber);
       if (data.capacity) setCapacity(data.capacity);
+      if (data.capacityUnit) setCapacityUnit(data.capacityUnit);
+      if (data.priceDisplay) setPriceDisplay(data.priceDisplay);
       if (data.shortDescription) setShortDescription(data.shortDescription);
       if (data.fullDescription) setFullDescription(data.fullDescription);
+      if (data.seoTitle) setSeoTitle(data.seoTitle);
+      if (data.seoDescription) setSeoDescription(data.seoDescription);
       if (data.categoryId) setCategoryId(data.categoryId);
-      if (data.image) {
-        setImages([data.image]);
-        setImageFiles([null]);
+      if (data.specifications && typeof data.specifications === 'object') {
+        const specLines = Object.entries(data.specifications)
+          .map(([k, v]) => `${k} | ${String(v)}`)
+          .join('\n');
+        if (specLines) setSpecificationsText(specLines);
+      }
+      const nextImages: string[] =
+        Array.isArray(data.images) && data.images.length > 0
+          ? data.images
+          : data.image
+            ? [data.image]
+            : [];
+      if (nextImages.length > 0) {
+        setImages(nextImages);
+        setImageFiles(new Array(nextImages.length).fill(null));
+        setImageAltTexts(
+          nextImages.map(
+            (_, idx) =>
+              `${data.name || 'Industrial Equipment'}${data.capacity ? ` ${data.capacity}` : ''}${idx > 0 ? ` - View ${idx + 1}` : ''}`
+          )
+        );
+        setImageCaptions(new Array(nextImages.length).fill(''));
+        setImageTypes(nextImages.map((_, idx) => (idx === 0 ? 'main' : 'detail')));
+        setImageDimensions(new Array(nextImages.length).fill({}));
       }
 
       toast.success('Form autofilled successfully!');

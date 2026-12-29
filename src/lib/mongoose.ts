@@ -32,15 +32,29 @@ export async function connectToDatabase() {
   }
 
   if (!global.mongooseConnection.promise) {
-    global.mongooseConnection.promise = mongoose.connect(MONGODB_URI as string, {
-      serverSelectionTimeoutMS: 5000,
-      socketTimeoutMS: 15000,
-    }).then((mongooseConn) => {
-      global.mongooseConnection!.conn = mongooseConn;
-      return mongooseConn;
-    });
+    global.mongooseConnection.promise = mongoose
+      .connect(MONGODB_URI as string, {
+        serverSelectionTimeoutMS: 5000,
+        socketTimeoutMS: 15000,
+      })
+      .then((mongooseConn) => {
+        global.mongooseConnection!.conn = mongooseConn;
+        return mongooseConn;
+      })
+      .catch((err) => {
+        // Clear rejected promise so subsequent requests can retry connecting
+        global.mongooseConnection!.conn = null;
+        global.mongooseConnection!.promise = null;
+        throw err;
+      });
   }
 
-  const mongooseConn = await global.mongooseConnection.promise;
-  return mongooseConn;
+  try {
+    const mongooseConn = await global.mongooseConnection.promise;
+    return mongooseConn;
+  } catch (err) {
+    global.mongooseConnection.conn = null;
+    global.mongooseConnection.promise = null;
+    throw err;
+  }
 }

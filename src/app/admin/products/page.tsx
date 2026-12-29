@@ -8,9 +8,11 @@ interface ProductRow {
   _id: string;
   name: string;
   slug: string;
+  modelNumber?: string;
   capacity?: string;
   status: string;
   featured: boolean;
+  redirectToSlug?: string;
   thumbnail?: string | null;
 }
 
@@ -24,38 +26,65 @@ export default function AdminProductsPage() {
   const [products, setProducts] = useState<ProductRow[]>([]);
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadTick, setReloadTick] = useState(0);
   const [syncing, setSyncing] = useState(false);
   const [togglingIds, setTogglingIds] = useState<Set<string>>(new Set());
 
   // Fetch categories once on mount
   useEffect(() => {
-    fetch('/api/categories?all=true')
-      .then((r) => r.json())
-      .then((json) => {
+    fetch('/api/categories?all=true', { cache: 'no-store' })
+      .then(async (r) => {
+        const json = await r.json();
+        if (!r.ok || !json.success) {
+          throw new Error(json.error?.message || `Failed to load categories (${r.status})`);
+        }
         setCategories(json.data || []);
       })
-      .catch((err) => console.error('Error fetching categories:', err));
+      .catch((err) => {
+        console.error('Error fetching categories:', err);
+        toast.error(err?.message || 'Failed to load categories');
+      });
   }, []);
 
-  // Fetch products when selected category changes
+  // Fetch products when selected category or reloadTick changes
   useEffect(() => {
+    let cancelled = false;
     setLoading(true);
+    setLoadError(null);
     const query = selectedCategory
-      ? `/api/products?all=true&limit=100&category=${selectedCategory}`
-      : '/api/products?all=true&limit=100';
+      ? `/api/products?all=true&limit=500&category=${encodeURIComponent(selectedCategory)}`
+      : '/api/products?all=true&limit=500';
 
-    fetch(query)
-      .then((r) => r.json())
-      .then((json) => {
-        setProducts(json.data?.data || []);
-        setLoading(false);
+    fetch(query, { cache: 'no-store' })
+      .then(async (r) => {
+        const json = await r.json();
+        if (!r.ok || !json.success) {
+          throw new Error(json.error?.message || `Failed to load products (${r.status})`);
+        }
+        if (!cancelled) {
+          setProducts(json.data?.data || []);
+        }
       })
       .catch((err) => {
         console.error('Error fetching products:', err);
-        setLoading(false);
+        if (!cancelled) {
+          setLoadError(err?.message || 'Failed to load products');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
       });
-  }, [selectedCategory]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedCategory, reloadTick]);
 
   async function handleDelete(id: string) {
     const prod = products.find((p) => p._id === id);
@@ -164,32 +193,76 @@ export default function AdminProductsPage() {
       setLoading(false);
     } finally {
       setSyncing(false);
+      setReloadTick((t) => t + 1);
     }
   }
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredProducts = products.filter((p) => {
+    if (statusFilter !== 'all' && p.status !== statusFilter) return false;
+    if (!normalizedQuery) return true;
+    return (
+      p.name.toLowerCase().includes(normalizedQuery) ||
+      p.slug.toLowerCase().includes(normalizedQuery) ||
+      (p.modelNumber && p.modelNumber.toLowerCase().includes(normalizedQuery)) ||
+      (p.capacity && p.capacity.toLowerCase().includes(normalizedQuery))
+    );
+  });
+
   const filterSection = (
-    <div className="flex items-center justify-between gap-4 bg-card border border-border p-4 flex-wrap">
-      <div className="flex flex-col gap-1.5 w-64">
-        <label htmlFor="categoryFilter" className="text-sm font-medium text-foreground">
-          Filter by Category
-        </label>
-        <select
-          id="categoryFilter"
-          value={selectedCategory}
-          onChange={(e) => setSelectedCategory(e.target.value)}
-          className="w-full px-3 py-2 border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-        >
-          <option value="">All Categories</option>
-          {categories.map((cat) => (
-            <option key={cat._id} value={cat.slug}>
-              {cat.name}
-            </option>
-          ))}
-        </select>
+    <div className="flex items-end justify-between gap-4 bg-card border border-border p-4 flex-wrap">
+      <div className="flex flex-wrap items-end gap-4">
+        <div className="flex flex-col gap-1.5 w-60">
+          <label htmlFor="productSearch" className="text-sm font-medium text-foreground">
+            Search Products
+          </label>
+          <input
+            id="productSearch"
+            type="search"
+            placeholder="Name, slug, model, capacity..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full px-3 py-2 border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1.5 w-52">
+          <label htmlFor="categoryFilter" className="text-sm font-medium text-foreground">
+            Filter by Category
+          </label>
+          <select
+            id="categoryFilter"
+            value={selectedCategory}
+            onChange={(e) => setSelectedCategory(e.target.value)}
+            className="w-full px-3 py-2 border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+          >
+            <option value="">All Categories</option>
+            {categories.map((cat) => (
+              <option key={cat._id} value={cat.slug}>
+                {cat.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex flex-col gap-1.5 w-40">
+          <label htmlFor="statusFilter" className="text-sm font-medium text-foreground">
+            Status
+          </label>
+          <select
+            id="statusFilter"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
+            className="w-full px-3 py-2 border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+          >
+            <option value="all">All ({products.length})</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive / Merged</option>
+          </select>
+        </div>
       </div>
 
       <div className="flex flex-col gap-1.5 justify-end">
-        <label className="text-sm font-medium opacity-0">Sync Actions</label>
         <button
           type="button"
           onClick={handleSync}
@@ -206,6 +279,21 @@ export default function AdminProductsPage() {
     return (
       <div className="flex items-center justify-center h-64 text-muted-foreground">
         Loading...
+      </div>
+    );
+  }
+
+  if (loadError && products.length === 0) {
+    return (
+      <div className="border border-red-300 bg-red-50 p-6 space-y-3">
+        <p className="text-sm font-medium text-red-800">{loadError}</p>
+        <button
+          type="button"
+          onClick={() => setReloadTick((t) => t + 1)}
+          className="px-4 py-2 bg-primary text-primary-foreground text-xs font-semibold uppercase tracking-wider"
+        >
+          Retry
+        </button>
       </div>
     );
   }
@@ -280,13 +368,13 @@ export default function AdminProductsPage() {
                   : 'bg-red-100 text-red-800'
               }`}
             >
-              {row.status}
+              {row.redirectToSlug ? `${row.status} (merged)` : row.status}
             </span>
           ),
-          className: 'w-24',
+          className: 'w-28',
         },
       ]}
-      data={products}
+      data={filteredProducts}
     />
   );
 }

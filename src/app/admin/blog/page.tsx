@@ -14,14 +14,27 @@ interface BlogRow {
 export default function AdminBlogPage() {
   const [posts, setPosts] = useState<BlogRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  async function loadPosts() {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/blog?all=true&limit=200', { cache: 'no-store' });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error?.message || `Failed to load blog posts (${res.status})`);
+      }
+      setPosts(json.data?.data || []);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to load blog posts');
+    } finally {
+      setLoading(false);
+    }
+  }
 
   useEffect(() => {
-    fetch('/api/blog?all=true&limit=50')
-      .then((r) => r.json())
-      .then((json) => {
-        setPosts(json.data?.data || []);
-        setLoading(false);
-      });
+    loadPosts();
   }, []);
 
   async function handleDelete(id: string) {
@@ -39,6 +52,21 @@ export default function AdminBlogPage() {
     return (
       <div className="flex items-center justify-center h-64 text-muted-foreground">
         Loading...
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="border border-red-300 bg-red-50 p-6 space-y-3">
+        <p className="text-sm font-medium text-red-800">{error}</p>
+        <button
+          type="button"
+          onClick={loadPosts}
+          className="px-4 py-2 bg-primary text-primary-foreground text-xs font-semibold uppercase tracking-wider"
+        >
+          Retry
+        </button>
       </div>
     );
   }

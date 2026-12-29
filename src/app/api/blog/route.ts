@@ -10,6 +10,7 @@ import {
   createdResponse,
   validationError,
   errorResponse,
+  unauthorizedError,
 } from '@/lib/api-response';
 
 /**
@@ -21,16 +22,17 @@ export async function GET(request: NextRequest) {
     await connectToDatabase();
     const { searchParams } = new URL(request.url);
     const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10));
-    const limit = Math.min(50, Math.max(1, parseInt(searchParams.get('limit') || '10', 10)));
+    const limit = Math.min(200, Math.max(1, parseInt(searchParams.get('limit') || '10', 10)));
     const all = searchParams.get('all') === 'true';
 
     let filter: Record<string, any> = { status: 'published' };
 
     if (all) {
       const session = await getServerSession(authOptions);
-      if (session) {
-        filter = {};
+      if (!session) {
+        return unauthorizedError('Authentication required to view all blog posts');
       }
+      filter = {};
     }
 
     const total = await BlogPost.countDocuments(filter);

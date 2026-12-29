@@ -14,30 +14,66 @@ import {
   FileText,
 } from 'lucide-react';
 
-async function getStats() {
-  await connectToDatabase();
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
-  const [categories, products, enquiries, projects, testimonials, blogPosts] =
-    await Promise.all([
+async function getStats() {
+  try {
+    await connectToDatabase();
+
+    const [
+      categories,
+      inactiveCategories,
+      products,
+      inactiveProducts,
+      enquiries,
+      projects,
+      testimonials,
+      blogPosts,
+      draftBlogPosts,
+    ] = await Promise.all([
       Category.countDocuments({ status: 'active' }),
+      Category.countDocuments({ status: { $ne: 'active' } }),
       Product.countDocuments({ status: 'active' }),
+      Product.countDocuments({ status: { $ne: 'active' } }),
       Enquiry.countDocuments(),
       Project.countDocuments({ status: 'active' }),
       Testimonial.countDocuments({ status: 'active' }),
       BlogPost.countDocuments({ status: 'published' }),
+      BlogPost.countDocuments({ status: { $ne: 'published' } }),
     ]);
 
-  const newEnquiries = await Enquiry.countDocuments({ status: 'new' });
+    const newEnquiries = await Enquiry.countDocuments({ status: 'new' });
 
-  return {
-    categories,
-    products,
-    enquiries,
-    newEnquiries,
-    projects,
-    testimonials,
-    blogPosts,
-  };
+    return {
+      categories,
+      inactiveCategories,
+      products,
+      inactiveProducts,
+      enquiries,
+      newEnquiries,
+      projects,
+      testimonials,
+      blogPosts,
+      draftBlogPosts,
+      dbError: null as string | null,
+    };
+  } catch (err: any) {
+    console.error('AdminDashboard getStats error:', err);
+    return {
+      categories: 0,
+      inactiveCategories: 0,
+      products: 0,
+      inactiveProducts: 0,
+      enquiries: 0,
+      newEnquiries: 0,
+      projects: 0,
+      testimonials: 0,
+      blogPosts: 0,
+      draftBlogPosts: 0,
+      dbError: err?.message || 'Unable to connect to database',
+    };
+  }
 }
 
 export default async function AdminDashboard() {
@@ -49,12 +85,14 @@ export default async function AdminDashboard() {
       value: stats.categories,
       icon: FolderOpen,
       href: '/admin/categories',
+      badge: stats.inactiveCategories > 0 ? `${stats.inactiveCategories} inactive` : undefined,
     },
     {
       label: 'Products',
       value: stats.products,
       icon: Package,
       href: '/admin/products',
+      badge: stats.inactiveProducts > 0 ? `${stats.inactiveProducts} inactive` : undefined,
     },
     {
       label: 'Enquiries',
@@ -80,6 +118,7 @@ export default async function AdminDashboard() {
       value: stats.blogPosts,
       icon: FileText,
       href: '/admin/blog',
+      badge: stats.draftBlogPosts > 0 ? `${stats.draftBlogPosts} draft` : undefined,
     },
   ];
 
@@ -88,6 +127,12 @@ export default async function AdminDashboard() {
       <h1 className="font-heading text-3xl font-bold text-foreground mb-8">
         Dashboard
       </h1>
+
+      {stats.dbError && (
+        <div className="mb-6 border border-red-300 bg-red-50 p-4 text-sm text-red-800">
+          Failed to load live database statistics: {stats.dbError}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {cards.map((card) => {

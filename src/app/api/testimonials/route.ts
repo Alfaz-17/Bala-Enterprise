@@ -9,6 +9,7 @@ import {
   createdResponse,
   validationError,
   errorResponse,
+  unauthorizedError,
 } from '@/lib/api-response';
 
 /**
@@ -25,9 +26,10 @@ export async function GET(request: NextRequest) {
 
     if (all) {
       const session = await getServerSession(authOptions);
-      if (session) {
-        filter = {};
+      if (!session) {
+        return unauthorizedError('Authentication required to view all testimonials');
       }
+      filter = {};
     }
 
     const testimonials = await Testimonial.find(filter)

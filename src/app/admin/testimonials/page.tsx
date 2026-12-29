@@ -15,14 +15,27 @@ interface TestimonialRow {
 export default function AdminTestimonialsPage() {
   const [testimonials, setTestimonials] = useState<TestimonialRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  async function loadTestimonials() {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/testimonials?all=true', { cache: 'no-store' });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error?.message || `Failed to load testimonials (${res.status})`);
+      }
+      setTestimonials(json.data || []);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to load testimonials');
+    } finally {
+      setLoading(false);
+    }
+  }
 
   useEffect(() => {
-    fetch('/api/testimonials?all=true')
-      .then((r) => r.json())
-      .then((json) => {
-        setTestimonials(json.data || []);
-        setLoading(false);
-      });
+    loadTestimonials();
   }, []);
 
   async function handleDelete(id: string) {
@@ -38,6 +51,21 @@ export default function AdminTestimonialsPage() {
     return (
       <div className="flex items-center justify-center h-64 text-muted-foreground">
         Loading...
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="border border-red-300 bg-red-50 p-6 space-y-3">
+        <p className="text-sm font-medium text-red-800">{error}</p>
+        <button
+          type="button"
+          onClick={loadTestimonials}
+          className="px-4 py-2 bg-primary text-primary-foreground text-xs font-semibold uppercase tracking-wider"
+        >
+          Retry
+        </button>
       </div>
     );
   }

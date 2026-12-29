@@ -28,6 +28,7 @@ const settingFields = [
 export default function AdminSettingsPage() {
   const [settings, setSettings] = useState<SettingsState>({});
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
 
   // Password change state
@@ -36,13 +37,25 @@ export default function AdminSettingsPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [changingPassword, setChangingPassword] = useState(false);
 
+  async function loadSettings() {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const res = await fetch('/api/settings', { cache: 'no-store' });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error?.message || `Failed to load settings (${res.status})`);
+      }
+      setSettings(json.data || {});
+    } catch (err: any) {
+      setLoadError(err?.message || 'Failed to load settings');
+    } finally {
+      setLoading(false);
+    }
+  }
+
   useEffect(() => {
-    fetch('/api/settings')
-      .then((r) => r.json())
-      .then((json) => {
-        setSettings(json.data || {});
-        setLoading(false);
-      });
+    loadSettings();
   }, []);
 
   async function handleSave(key: string) {
@@ -110,6 +123,21 @@ export default function AdminSettingsPage() {
     return (
       <div className="flex items-center justify-center h-64 text-muted-foreground">
         Loading...
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="max-w-2xl border border-red-300 bg-red-50 p-6 space-y-3">
+        <p className="text-sm font-medium text-red-800">{loadError}</p>
+        <button
+          type="button"
+          onClick={loadSettings}
+          className="px-4 py-2 bg-primary text-primary-foreground text-xs font-semibold uppercase tracking-wider"
+        >
+          Retry
+        </button>
       </div>
     );
   }

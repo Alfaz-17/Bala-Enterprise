@@ -15,14 +15,27 @@ interface ProjectRow {
 export default function AdminProjectsPage() {
   const [projects, setProjects] = useState<ProjectRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  async function loadProjects() {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/projects?all=true&limit=200', { cache: 'no-store' });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error?.message || `Failed to load projects (${res.status})`);
+      }
+      setProjects(json.data?.data || []);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to load projects');
+    } finally {
+      setLoading(false);
+    }
+  }
 
   useEffect(() => {
-    fetch('/api/projects?all=true&limit=50')
-      .then((r) => r.json())
-      .then((json) => {
-        setProjects(json.data?.data || []);
-        setLoading(false);
-      });
+    loadProjects();
   }, []);
 
   async function handleDelete(id: string) {
@@ -40,6 +53,21 @@ export default function AdminProjectsPage() {
     return (
       <div className="flex items-center justify-center h-64 text-muted-foreground">
         Loading...
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="border border-red-300 bg-red-50 p-6 space-y-3">
+        <p className="text-sm font-medium text-red-800">{error}</p>
+        <button
+          type="button"
+          onClick={loadProjects}
+          className="px-4 py-2 bg-primary text-primary-foreground text-xs font-semibold uppercase tracking-wider"
+        >
+          Retry
+        </button>
       </div>
     );
   }

@@ -13,6 +13,7 @@ import {
   createdResponse,
   validationError,
   errorResponse,
+  unauthorizedError,
 } from '@/lib/api-response';
 
 /**
@@ -29,7 +30,7 @@ export async function GET(request: NextRequest) {
     const search = searchParams.get('search');
     const all = searchParams.get('all') === 'true';
     const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10));
-    const limit = Math.min(200, Math.max(1, parseInt(searchParams.get('limit') || '10', 10)));
+    const limit = Math.min(500, Math.max(1, parseInt(searchParams.get('limit') || '10', 10)));
 
     // Build filter
     const filter: Record<string, any> = {};
@@ -45,9 +46,10 @@ export async function GET(request: NextRequest) {
     let includeInactive = false;
     if (all) {
       const session = await getServerSession(authOptions);
-      if (session) {
-        includeInactive = true;
+      if (!session) {
+        return unauthorizedError('Authentication required to view all products');
       }
+      includeInactive = true;
     }
 
     if (!includeInactive) {
@@ -65,22 +67,28 @@ export async function GET(request: NextRequest) {
 
     const total = await Product.countDocuments(filter);
     const products = await Product.find(filter)
-      .select('name slug capacity capacityUnit priceDisplay shortDescription featured status')
+      .select('name slug modelNumber capacity capacityUnit priceDisplay shortDescription featured status redirectToSlug')
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
       .lean();
 
-    // Attach primary thumbnail to each product
+    // Attach best available thumbnail (primary first, fallback to lowest sortOrder)
     const productIds = products.map((p) => p._id);
     const thumbnails = await ProductImage.find({
       product: { $in: productIds },
-      isPrimary: true,
     })
+      .sort({ isPrimary: -1, sortOrder: 1, createdAt: 1 })
       .select('product url altText')
       .lean();
 
-    const thumbMap = new Map(thumbnails.map((t) => [String(t.product), t]));
+    const thumbMap = new Map<string, (typeof thumbnails)[number]>();
+    for (const thumb of thumbnails) {
+      const productIdKey = String(thumb.product);
+      if (!thumbMap.has(productIdKey)) {
+        thumbMap.set(productIdKey, thumb);
+      }
+    }
 
     const data = products.map((p) => ({
       ...p,

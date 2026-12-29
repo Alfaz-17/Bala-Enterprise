@@ -84,11 +84,13 @@ export default function EditProductPage() {
   const [saving, setSaving] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [firstFile, setFirstFile] = useState<File | null>(null);
+  const [tradeIndiaUrl, setTradeIndiaUrl] = useState('');
+  const [fetchingTradeIndia, setFetchingTradeIndia] = useState(false);
 
   useEffect(() => {
     if (!id) return;
 
-    fetch('/api/products?all=true&limit=200')
+    fetch('/api/products?all=true&limit=500', { cache: 'no-store' })
       .then((res) => res.json())
       .then((json) => {
         if (json.success && Array.isArray(json.data?.data)) setAvailableProducts(json.data.data);
@@ -96,7 +98,7 @@ export default function EditProductPage() {
       .catch((err) => console.error(err));
 
     // Load categories first
-    fetch('/api/categories?all=true')
+    fetch('/api/categories?all=true', { cache: 'no-store' })
       .then((res) => res.json())
       .then((json) => {
         if (json.success && Array.isArray(json.data)) {
@@ -105,54 +107,59 @@ export default function EditProductPage() {
       })
       .then(() => {
         // Load product details
-        return fetch(`/api/products/${id}`);
+        return fetch(`/api/products/${id}`, { cache: 'no-store' });
       })
-      .then((res) => res.json())
+      .then(async (res) => {
+        const json = await res.json();
+        if (!res.ok || !json.success || !json.data) {
+          throw new Error(json.error?.message || 'Failed to load product details');
+        }
+        return json;
+      })
       .then((json) => {
-        if (json.success && json.data) {
-          const product = json.data;
-          setName(product.name || '');
-          setSlug(product.slug || '');
-          setCategoryId(product.category?._id || product.category || '');
-          setModelNumber(product.modelNumber || '');
-          setCapacity(product.capacity || '');
-          setCapacityUnit(product.capacityUnit || '');
-          setSpan(product.span || '');
-          setSpecificationsText(product.specifications && typeof product.specifications === 'object' ? Object.entries(product.specifications).map(([key, value]) => `${key} | ${String(value)}`).join('\n') : '');
-          setPriceDisplay(product.priceDisplay || '');
-          setShortDescription(product.shortDescription || '');
-          setFullDescription(product.fullDescription || '');
-          setSeoTitle(product.seoTitle || '');
-          setSeoDescription(product.seoDescription || '');
-          setH1(product.h1 || '');
-          setShortIntro(product.shortIntro || '');
-          setApplicationsText(Array.isArray(product.applications) ? product.applications.join('\n') : '');
-          setFaqsText(Array.isArray(product.faqs) ? product.faqs.map((faq: { question: string; answer: string }) => `${faq.question} | ${faq.answer}`).join('\n') : '');
-          setBrand(product.brand || '');
-          setManufacturerType(product.manufacturerType || '');
-          setAvailabilityStatus(product.availabilityStatus || 'on_request');
-          setLeadTimeDays(product.leadTimeDays === undefined ? '' : String(product.leadTimeDays));
-          setWarrantyMonths(product.warrantyMonths === undefined ? '' : String(product.warrantyMonths));
-          setRelatedProductIds(Array.isArray(product.relatedProductIds) ? product.relatedProductIds.map((relatedId: unknown) => String(relatedId)) : []);
-          setFeatured(product.featured || false);
-          setStatus(product.status || 'active');
+        const product = json.data;
+        setName(product.name || '');
+        setSlug(product.slug || '');
+        if (product.slug && /-\d{5,15}$/.test(product.slug)) {
+          setTradeIndiaUrl(`https://www.tradeindia.com/products/${product.slug}.html`);
+        }
+        setCategoryId(product.category?._id || product.category || '');
+        setModelNumber(product.modelNumber || '');
+        setCapacity(product.capacity || '');
+        setCapacityUnit(product.capacityUnit || '');
+        setSpan(product.span || '');
+        setSpecificationsText(product.specifications && typeof product.specifications === 'object' ? Object.entries(product.specifications).map(([key, value]) => `${key} | ${String(value)}`).join('\n') : '');
+        setPriceDisplay(product.priceDisplay || '');
+        setShortDescription(product.shortDescription || '');
+        setFullDescription(product.fullDescription || '');
+        setSeoTitle(product.seoTitle || '');
+        setSeoDescription(product.seoDescription || '');
+        setH1(product.h1 || '');
+        setShortIntro(product.shortIntro || '');
+        setApplicationsText(Array.isArray(product.applications) ? product.applications.join('\n') : '');
+        setFaqsText(Array.isArray(product.faqs) ? product.faqs.map((faq: { question: string; answer: string }) => `${faq.question} | ${faq.answer}`).join('\n') : '');
+        setBrand(product.brand || '');
+        setManufacturerType(product.manufacturerType || '');
+        setAvailabilityStatus(product.availabilityStatus || 'on_request');
+        setLeadTimeDays(product.leadTimeDays === undefined ? '' : String(product.leadTimeDays));
+        setWarrantyMonths(product.warrantyMonths === undefined ? '' : String(product.warrantyMonths));
+        setRelatedProductIds(Array.isArray(product.relatedProductIds) ? product.relatedProductIds.map((relatedId: unknown) => String(relatedId)) : []);
+        setFeatured(product.featured || false);
+        setStatus(product.status || 'active');
 
-          if (Array.isArray(product.images)) {
-            const urls = product.images.map((img: any) => img.url);
-            setImages(urls);
-            setImageAltTexts(product.images.map((img: any) => img.altText || ''));
-            setImageCaptions(product.images.map((img: any) => img.caption || ''));
-            setImageTypes(product.images.map((img: any) => img.imageType || 'detail'));
-            setImageDimensions(product.images.map((img: any) => ({ width: img.width, height: img.height })));
-            setImageFiles(new Array(urls.length).fill(null));
-          }
-        } else {
-          toast.error('Failed to load product details');
+        if (Array.isArray(product.images)) {
+          const urls = product.images.map((img: any) => img.url);
+          setImages(urls);
+          setImageAltTexts(product.images.map((img: any) => img.altText || ''));
+          setImageCaptions(product.images.map((img: any) => img.caption || ''));
+          setImageTypes(product.images.map((img: any) => img.imageType || 'detail'));
+          setImageDimensions(product.images.map((img: any) => ({ width: img.width, height: img.height })));
+          setImageFiles(new Array(urls.length).fill(null));
         }
       })
       .catch((err) => {
         console.error(err);
-        toast.error('Error loading product details');
+        toast.error(err?.message || 'Error loading product details');
       })
       .finally(() => setLoading(false));
   }, [id]);
@@ -370,6 +377,76 @@ export default function EditProductPage() {
     }
   }
 
+  async function handleTradeIndiaAutofill() {
+    if (!tradeIndiaUrl.trim()) {
+      toast.error('Please enter a TradeIndia product URL first');
+      return;
+    }
+
+    setFetchingTradeIndia(true);
+    const loadingToast = toast.loading('Fetching updated details from TradeIndia...');
+    try {
+      const res = await fetch('/api/admin/scrape-tradeindia', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'product', url: tradeIndiaUrl.trim() }),
+      });
+
+      const json = await res.json();
+      toast.dismiss(loadingToast);
+
+      if (!res.ok || !json.success || !json.data) {
+        toast.error(json.error?.message || 'Failed to fetch TradeIndia product details');
+        return;
+      }
+
+      const data = json.data;
+      if (data.name && !name) setName(data.name);
+      if (data.modelNumber) setModelNumber(data.modelNumber);
+      if (data.capacity) setCapacity(data.capacity);
+      if (data.capacityUnit) setCapacityUnit(data.capacityUnit);
+      if (data.priceDisplay) setPriceDisplay(data.priceDisplay);
+      if (data.shortDescription) setShortDescription(data.shortDescription);
+      if (data.fullDescription) setFullDescription(data.fullDescription);
+      if (data.seoTitle && !seoTitle) setSeoTitle(data.seoTitle);
+      if (data.seoDescription && !seoDescription) setSeoDescription(data.seoDescription);
+      if (data.categoryId && !categoryId) setCategoryId(data.categoryId);
+
+      if (data.specifications && typeof data.specifications === 'object') {
+        const mergedSpecs = {
+          ...parseSpecLines(specificationsText),
+          ...data.specifications,
+        };
+        const specLines = Object.entries(mergedSpecs)
+          .map(([k, v]) => `${k} | ${String(v)}`)
+          .join('\n');
+        if (specLines) setSpecificationsText(specLines);
+      }
+
+      const fetchedImages: string[] = Array.isArray(data.images) ? data.images : data.image ? [data.image] : [];
+      if (fetchedImages.length > 0 && images.length === 0) {
+        setImages(fetchedImages);
+        setImageFiles(new Array(fetchedImages.length).fill(null));
+        setImageAltTexts(
+          fetchedImages.map(
+            (_, idx) =>
+              `${data.name || name || 'Industrial Equipment'}${data.capacity ? ` ${data.capacity}` : ''}${idx > 0 ? ` - View ${idx + 1}` : ''}`
+          )
+        );
+        setImageCaptions(new Array(fetchedImages.length).fill(''));
+        setImageTypes(fetchedImages.map((_, idx) => (idx === 0 ? 'main' : 'detail')));
+        setImageDimensions(new Array(fetchedImages.length).fill({}));
+      }
+
+      toast.success('Refreshed fields from TradeIndia!');
+    } catch (err: any) {
+      toast.dismiss(loadingToast);
+      toast.error(err?.message || 'Error fetching TradeIndia details');
+    } finally {
+      setFetchingTradeIndia(false);
+    }
+  }
+
   const selectedCategoryName = categories.find((c) => c._id === categoryId)?.name;
 
   if (loading) {
@@ -385,6 +462,42 @@ export default function EditProductPage() {
         </h1>
 
         <form onSubmit={handleSubmit} className="space-y-6 bg-card border border-border p-6">
+          {/* TradeIndia Re-Sync Banner */}
+          <div className="p-4 bg-muted/40 border border-border space-y-3">
+            <div>
+              <p className="text-sm font-semibold text-foreground">
+                Import / Refresh from TradeIndia
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Fetch clean specs, pricing guidance, and missing gallery photos from TradeIndia
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="url"
+                placeholder="https://www.tradeindia.com/products/..."
+                value={tradeIndiaUrl}
+                onChange={(e) => setTradeIndiaUrl(e.target.value)}
+                className="flex-1 px-3 py-1.5 border border-input bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-primary"
+              />
+              <button
+                type="button"
+                onClick={handleTradeIndiaAutofill}
+                disabled={fetchingTradeIndia}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-[#D85A30] hover:bg-[#c24a24] text-white text-xs font-medium transition-colors disabled:opacity-50 whitespace-nowrap"
+              >
+                {fetchingTradeIndia ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Fetching...
+                  </>
+                ) : (
+                  'Refresh from TradeIndia'
+                )}
+              </button>
+            </div>
+          </div>
+
           {/* AI Auto-Fill Banner */}
           <div className="flex items-center justify-between p-3 bg-primary/5 border border-primary/20">
             <div>
