@@ -19,47 +19,47 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     {
       url: `${SITE_URL}/products`,
       changeFrequency: 'weekly',
-      priority: 0.9,
+      priority: 1.0,
     },
     {
       url: `${SITE_URL}/about`,
       changeFrequency: 'monthly',
-      priority: 0.8,
+      priority: 1.0,
     },
     {
       url: `${SITE_URL}/projects`,
       changeFrequency: 'weekly',
-      priority: 0.7,
+      priority: 1.0,
     },
     {
       url: `${SITE_URL}/blog`,
       changeFrequency: 'weekly',
-      priority: 0.7,
+      priority: 1.0,
     },
     {
       url: `${SITE_URL}/contact`,
       changeFrequency: 'monthly',
-      priority: 0.8,
+      priority: 1.0,
     },
     {
       url: `${SITE_URL}/shipping`,
       changeFrequency: 'monthly',
-      priority: 0.5,
+      priority: 1.0,
     },
     {
       url: `${SITE_URL}/warranty`,
       changeFrequency: 'monthly',
-      priority: 0.5,
+      priority: 1.0,
     },
     {
       url: `${SITE_URL}/privacy-policy`,
       changeFrequency: 'yearly',
-      priority: 0.3,
+      priority: 1.0,
     },
     {
       url: `${SITE_URL}/terms`,
       changeFrequency: 'yearly',
-      priority: 0.3,
+      priority: 1.0,
     },
   ];
 
@@ -101,7 +101,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           url: `${SITE_URL}/products/${encodeURIComponent(p.slug)}`,
           lastModified: p.updatedAt,
           changeFrequency: 'weekly',
-          priority: 0.8,
+          priority: 1.0,
           ...(images && images.length > 0 ? { images } : {}),
         };
       });
@@ -114,7 +114,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           url: `${SITE_URL}/products/category/${encodeURIComponent(category.slug)}`,
           lastModified: category.updatedAt,
           changeFrequency: 'weekly',
-          priority: 0.75,
+          priority: 1.0,
           ...(image ? { images: [image] } : {}),
         };
       });
@@ -127,7 +127,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           url: `${SITE_URL}/blog/${encodeURIComponent(post.slug)}`,
           lastModified: post.updatedAt || post.publishedAt,
           changeFrequency: 'monthly',
-          priority: 0.7,
+          priority: 1.0,
           ...(featured ? { images: [featured] } : {}),
         };
       });
@@ -138,7 +138,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         url: `${SITE_URL}/projects/${encodeURIComponent(proj.slug)}`,
         lastModified: proj.updatedAt,
         changeFrequency: 'monthly',
-        priority: 0.6,
+        priority: 1.0,
       }));
 
     return [...staticRoutes, ...categoryRoutes, ...productRoutes, ...blogRoutes, ...projectRoutes];
