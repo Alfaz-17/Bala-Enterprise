@@ -25,6 +25,12 @@ export interface IProduct extends Document {
   availabilityStatus?: 'made_to_order' | 'on_request' | 'in_stock' | 'out_of_stock';
   leadTimeDays?: number;
   warrantyMonths?: number;
+  minOrderQuantity?: string;
+  originCountry?: string;
+  packagingType?: string;
+  usageApplication?: string;
+  powerSource?: string;
+  supplyAbility?: string;
   relatedProductIds?: mongoose.Types.ObjectId[];
   redirectFromSlugs?: string[];
   redirectToSlug?: string;
@@ -64,6 +70,12 @@ const ProductSchema = new Schema<IProduct>(
     },
     leadTimeDays: { type: Number, min: 0 },
     warrantyMonths: { type: Number, min: 0 },
+    minOrderQuantity: { type: String, trim: true, maxlength: 80 },
+    originCountry: { type: String, trim: true, maxlength: 80 },
+    packagingType: { type: String, trim: true, maxlength: 150 },
+    usageApplication: { type: String, trim: true, maxlength: 250 },
+    powerSource: { type: String, trim: true, maxlength: 100 },
+    supplyAbility: { type: String, trim: true, maxlength: 120 },
     relatedProductIds: [{ type: Schema.Types.ObjectId, ref: 'Product' }],
     redirectFromSlugs: [{ type: String, trim: true }],
     redirectToSlug: { type: String, trim: true },

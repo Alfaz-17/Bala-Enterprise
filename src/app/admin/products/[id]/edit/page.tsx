@@ -68,6 +68,12 @@ export default function EditProductPage() {
   const [availabilityStatus, setAvailabilityStatus] = useState<'made_to_order' | 'on_request' | 'in_stock' | 'out_of_stock'>('on_request');
   const [leadTimeDays, setLeadTimeDays] = useState('');
   const [warrantyMonths, setWarrantyMonths] = useState('');
+  const [minOrderQuantity, setMinOrderQuantity] = useState('');
+  const [powerSource, setPowerSource] = useState('');
+  const [usageApplication, setUsageApplication] = useState('');
+  const [packagingType, setPackagingType] = useState('');
+  const [originCountry, setOriginCountry] = useState('');
+  const [supplyAbility, setSupplyAbility] = useState('');
   const [featured, setFeatured] = useState(false);
   const [status, setStatus] = useState<'active' | 'inactive'>('active');
   const [images, setImages] = useState<string[]>([]);
@@ -143,6 +149,12 @@ export default function EditProductPage() {
         setAvailabilityStatus(product.availabilityStatus || 'on_request');
         setLeadTimeDays(product.leadTimeDays === undefined ? '' : String(product.leadTimeDays));
         setWarrantyMonths(product.warrantyMonths === undefined ? '' : String(product.warrantyMonths));
+        setMinOrderQuantity(product.minOrderQuantity || '');
+        setPowerSource(product.powerSource || '');
+        setUsageApplication(product.usageApplication || '');
+        setPackagingType(product.packagingType || '');
+        setOriginCountry(product.originCountry || '');
+        setSupplyAbility(product.supplyAbility || '');
         setRelatedProductIds(Array.isArray(product.relatedProductIds) ? product.relatedProductIds.map((relatedId: unknown) => String(relatedId)) : []);
         setFeatured(product.featured || false);
         setStatus(product.status || 'active');
@@ -208,6 +220,12 @@ export default function EditProductPage() {
         availabilityStatus,
         leadTimeDays: leadTimeDays ? Number(leadTimeDays) : undefined,
         warrantyMonths: warrantyMonths ? Number(warrantyMonths) : undefined,
+        minOrderQuantity: minOrderQuantity || undefined,
+        powerSource: powerSource || undefined,
+        usageApplication: usageApplication || undefined,
+        packagingType: packagingType || undefined,
+        originCountry: originCountry || undefined,
+        supplyAbility: supplyAbility || undefined,
         relatedProductIds,
         featured,
         status,
@@ -410,6 +428,20 @@ export default function EditProductPage() {
       if (data.fullDescription) setFullDescription(data.fullDescription);
       if (data.seoTitle && !seoTitle) setSeoTitle(data.seoTitle);
       if (data.seoDescription && !seoDescription) setSeoDescription(data.seoDescription);
+      if (data.h1 && !h1) setH1(data.h1);
+      if (data.shortIntro && !shortIntro) setShortIntro(data.shortIntro);
+      if (data.minOrderQuantity && !minOrderQuantity) setMinOrderQuantity(data.minOrderQuantity);
+      if (data.powerSource && !powerSource) setPowerSource(data.powerSource);
+      if (data.usageApplication && !usageApplication) setUsageApplication(data.usageApplication);
+      if (data.packagingType && !packagingType) setPackagingType(data.packagingType);
+      if (data.originCountry && !originCountry) setOriginCountry(data.originCountry);
+      if (data.supplyAbility && !supplyAbility) setSupplyAbility(data.supplyAbility);
+      if (Array.isArray(data.applications) && data.applications.length > 0 && !applicationsText.trim()) {
+        setApplicationsText(data.applications.join('\n'));
+      }
+      if (Array.isArray(data.faqs) && data.faqs.length > 0 && !faqsText.trim()) {
+        setFaqsText(data.faqs.map((faq: { question: string; answer: string }) => `${faq.question} | ${faq.answer}`).join('\n'));
+      }
       if (data.categoryId && !categoryId) setCategoryId(data.categoryId);
 
       if (data.specifications && typeof data.specifications === 'object') {
@@ -737,6 +769,16 @@ export default function EditProductPage() {
               <div><label htmlFor="availabilityStatus" className="block text-sm font-medium text-foreground mb-1">Availability</label><select id="availabilityStatus" value={availabilityStatus} onChange={(e) => setAvailabilityStatus(e.target.value as typeof availabilityStatus)} className="w-full px-3 py-2 border border-input bg-background text-foreground"><option value="on_request">Confirm with sales</option><option value="made_to_order">Made to order</option><option value="in_stock">In stock</option><option value="out_of_stock">Unavailable</option></select></div>
               <div><label htmlFor="leadTimeDays" className="block text-sm font-medium text-foreground mb-1">Lead time (days)</label><input id="leadTimeDays" type="number" min="0" value={leadTimeDays} onChange={(e) => setLeadTimeDays(e.target.value)} className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
               <div><label htmlFor="warrantyMonths" className="block text-sm font-medium text-foreground mb-1">Warranty (months)</label><input id="warrantyMonths" type="number" min="0" value={warrantyMonths} onChange={(e) => setWarrantyMonths(e.target.value)} className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
+            </div>
+            <div className="grid gap-5 md:grid-cols-3">
+              <div><label htmlFor="minOrderQuantity" className="block text-sm font-medium text-foreground mb-1">Min Order Qty (MOQ)</label><input id="minOrderQuantity" value={minOrderQuantity} onChange={(e) => setMinOrderQuantity(e.target.value)} maxLength={80} placeholder="e.g. 1 Unit" className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
+              <div><label htmlFor="powerSource" className="block text-sm font-medium text-foreground mb-1">Power Source / Drive</label><input id="powerSource" value={powerSource} onChange={(e) => setPowerSource(e.target.value)} maxLength={100} placeholder="e.g. 415V Three Phase" className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
+              <div><label htmlFor="originCountry" className="block text-sm font-medium text-foreground mb-1">Country of Origin</label><input id="originCountry" value={originCountry} onChange={(e) => setOriginCountry(e.target.value)} maxLength={80} placeholder="e.g. India" className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
+            </div>
+            <div className="grid gap-5 md:grid-cols-3">
+              <div><label htmlFor="usageApplication" className="block text-sm font-medium text-foreground mb-1">Usage / Application</label><input id="usageApplication" value={usageApplication} onChange={(e) => setUsageApplication(e.target.value)} maxLength={250} placeholder="e.g. Overhead Factory Lifting" className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
+              <div><label htmlFor="packagingType" className="block text-sm font-medium text-foreground mb-1">Packaging Type</label><input id="packagingType" value={packagingType} onChange={(e) => setPackagingType(e.target.value)} maxLength={150} placeholder="e.g. Wooden Crate Packing" className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
+              <div><label htmlFor="supplyAbility" className="block text-sm font-medium text-foreground mb-1">Supply Ability</label><input id="supplyAbility" value={supplyAbility} onChange={(e) => setSupplyAbility(e.target.value)} maxLength={120} placeholder="e.g. 10 Units Per Month" className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
             </div>
             <div><label htmlFor="applications" className="block text-sm font-medium text-foreground mb-1">Applications (one per line)</label><textarea id="applications" value={applicationsText} onChange={(e) => setApplicationsText(e.target.value)} rows={4} className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
             <div><label htmlFor="faqs" className="block text-sm font-medium text-foreground mb-1">FAQs (one per line: question | answer)</label><textarea id="faqs" value={faqsText} onChange={(e) => setFaqsText(e.target.value)} rows={5} className="w-full px-3 py-2 border border-input bg-background text-foreground" placeholder="What capacity is available? | Enter verified capacity details here." /></div>

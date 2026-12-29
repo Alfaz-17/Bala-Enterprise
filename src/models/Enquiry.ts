@@ -7,6 +7,9 @@ export interface IEnquiry extends Document {
   phone: string;
   email?: string;
   product?: IProduct['_id'];
+  productName?: string;
+  quantity?: number;
+  city?: string;
   message: string;
   sourcePage: string;
   status: 'new' | 'contacted' | 'converted' | 'closed';
@@ -21,6 +24,9 @@ const EnquirySchema = new Schema<IEnquiry>(
     phone: { type: String, required: true, trim: true },
     email: { type: String, trim: true, lowercase: true },
     product: { type: Schema.Types.ObjectId, ref: 'Product' },
+    productName: { type: String, trim: true },
+    quantity: { type: Number, min: 1, default: 1 },
+    city: { type: String, trim: true },
     message: { type: String, required: true },
     sourcePage: { type: String, required: true },
     status: {

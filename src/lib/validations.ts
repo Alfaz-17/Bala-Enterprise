@@ -13,6 +13,9 @@ export const createCategorySchema = z.object({
   seoDescription: z.string().max(170).optional(),
   h1: z.string().max(180).optional(),
   intro: z.string().max(2000).optional(),
+  buyingGuide: z.array(z.string().max(300)).max(20).optional(),
+  applications: z.array(z.string().max(250)).max(20).optional(),
+  keySpecs: z.record(z.string(), z.string()).optional(),
   faqs: z.array(z.object({ question: z.string().min(1).max(250), answer: z.string().min(1).max(1000) })).max(20).optional(),
   sortOrder: z.number().int().optional(),
   status: z.enum(['active', 'inactive']).optional(),
@@ -50,6 +53,12 @@ export const createProductSchema = z.object({
   availabilityStatus: z.enum(['made_to_order', 'on_request', 'in_stock', 'out_of_stock']).optional(),
   leadTimeDays: z.number().int().min(0).optional(),
   warrantyMonths: z.number().int().min(0).optional(),
+  minOrderQuantity: z.string().max(80).optional(),
+  originCountry: z.string().max(80).optional(),
+  packagingType: z.string().max(150).optional(),
+  usageApplication: z.string().max(250).optional(),
+  powerSource: z.string().max(100).optional(),
+  supplyAbility: z.string().max(120).optional(),
   relatedProductIds: z.array(z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid related product ID')).max(12).optional(),
   featured: z.boolean().optional(),
   status: z.enum(['active', 'inactive']).optional(),
@@ -109,13 +118,51 @@ export const updateBlogPostSchema = createBlogPostSchema.partial();
 // Enquiry (public form submission)
 // ---------------------------------------------------------------------------
 export const createEnquirySchema = z.object({
-  name: z.string().min(1, 'Name is required').max(150),
-  companyName: z.string().max(150).optional(),
-  phone: z.string().min(1, 'Phone is required').max(20),
-  email: z.email().optional(),
-  productId: z.string().optional(),
-  message: z.string().min(1, 'Message is required'),
-  sourcePage: z.string().min(1, 'Source page is required').max(150),
+  name: z.string().trim().min(1, 'Please enter your name or company name').max(150),
+  companyName: z
+    .string()
+    .trim()
+    .max(150)
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+  phone: z
+    .string()
+    .trim()
+    .min(7, 'Please enter a valid phone or WhatsApp number')
+    .max(25, 'Phone number is too long')
+    .refine(
+      (val) => val.replace(/\D/g, '').length >= 7,
+      'Please enter at least 7 digits for your phone or WhatsApp number'
+    ),
+  email: z
+    .union([z.email('Please enter a valid email address'), z.literal('')])
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+  productId: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+  productName: z
+    .string()
+    .trim()
+    .max(200)
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+  quantity: z.coerce
+    .number()
+    .int()
+    .min(1, 'Quantity must be at least 1')
+    .max(9999)
+    .optional(),
+  city: z
+    .string()
+    .trim()
+    .max(120)
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+  message: z.string().trim().min(1, 'Please tell us what you need').max(3000),
+  sourcePage: z.string().trim().min(1, 'Source page is required').max(150),
 });
 
 export const updateEnquiryStatusSchema = z.object({

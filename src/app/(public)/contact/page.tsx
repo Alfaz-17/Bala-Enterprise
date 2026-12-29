@@ -1,23 +1,26 @@
-import { Phone, Mail, MapPin, Clock, ShieldCheck } from 'lucide-react';
+import { Phone, Mail, MapPin, Clock, CheckCircle2, ClipboardList, MessageSquare } from 'lucide-react';
 import EnquiryForm from '@/components/public/EnquiryForm';
 import TrackedLink from '@/components/analytics/TrackedLink';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import { connectToDatabase } from '@/lib/mongoose';
 import { SiteSettings } from '@/models/SiteSettings';
+import { Category } from '@/models/Category';
+import { Product } from '@/models/Product';
 import { buildPublicSiteInfo, DEFAULT_SITE_INFO, SITE_URL } from '@/lib/site-config';
+import { buildProductSeoEnrichment } from '@/lib/catalog-seo';
 
 export const metadata: Metadata = {
-  title: 'Contact Our Sales Desk & Factory | Bala Enterprise',
+  title: 'Request a Quote & Contact Us | Bala Enterprise',
   description:
-    'Contact Bala Enterprise at Bhavnagar GIDC, Gujarat. Request custom gantry crane quotes, EOT drawing layouts, and pricing details from our engineering desk.',
+    'Request a fast price quote for cranes, hoists, winches, stackers, and pallet trucks from Bala Enterprise in Bhavnagar, Gujarat. Reply within 24 hours with GST billing.',
   alternates: {
     canonical: '/contact',
   },
   openGraph: {
-    title: 'Contact Our Sales Desk & Factory | Bala Enterprise',
+    title: 'Request a Quote & Contact Us | Bala Enterprise',
     description:
-      'Contact Bala Enterprise in Bhavnagar, Gujarat. Request custom crane quotes, layout drawings, and pricing details from our engineering desk.',
+      'Request a price quote or contact Bala Enterprise in Bhavnagar, Gujarat for industrial cranes, hoists, and material handling equipment.',
     url: `${SITE_URL}/contact`,
     type: 'website',
   },
@@ -25,9 +28,25 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
-export default async function ContactPage() {
+interface ContactPageProps {
+  searchParams: Promise<{ product?: string; category?: string }>;
+}
+
+export default async function ContactPage({ searchParams }: ContactPageProps) {
+  const resolvedParams = await searchParams;
+
   await connectToDatabase();
-  const settings = await SiteSettings.find().lean();
+  const [settings, categories, products] = await Promise.all([
+    SiteSettings.find().lean(),
+    Category.find({ status: 'active' }).sort({ sortOrder: 1 }).select('_id name slug').lean(),
+    Product.find({ status: 'active' })
+      .populate('category', 'name slug')
+      .select('_id name slug capacity capacityUnit category')
+      .sort({ featured: -1, name: 1 })
+      .limit(150)
+      .lean(),
+  ]);
+
   const settingsMap: Record<string, string> = {};
   for (const s of settings) {
     settingsMap[s.settingKey] = s.settingValue;
@@ -40,34 +59,85 @@ export default async function ContactPage() {
   const address = siteInfo.address;
   const googleMapsUrl = siteInfo.googleMapsUrl;
 
+  const categoryOptions = categories.map((c) => ({
+    _id: String(c._id),
+    name: c.name,
+    slug: c.slug,
+  }));
+
+  const equipmentOptions = products.map((p) => {
+    const enrichment = buildProductSeoEnrichment(p);
+    const cat =
+      p.category && typeof p.category === 'object'
+        ? (p.category as { name?: string }).name
+        : undefined;
+    return {
+      _id: String(p._id),
+      name: enrichment.cleanName,
+      slug: p.slug,
+      capacityLabel: enrichment.capacityLabel || undefined,
+      categoryName: cat,
+    };
+  });
+
+  // Pre-fill equipment if ?product= or ?category= was passed
+  let preselectedEquipment = '';
+  if (resolvedParams.product) {
+    const qProd = resolvedParams.product.trim().toLowerCase();
+    const matched = equipmentOptions.find(
+      (item) =>
+        item.slug?.toLowerCase() === qProd ||
+        item.name.toLowerCase() === qProd
+    );
+    preselectedEquipment = matched ? (matched._id || matched.name) : resolvedParams.product.trim();
+  } else if (resolvedParams.category) {
+    const qCat = resolvedParams.category.trim().toLowerCase();
+    const matchedCat = categoryOptions.find(
+      (cat) => cat.slug.toLowerCase() === qCat || cat.name.toLowerCase() === qCat
+    );
+    preselectedEquipment = matchedCat ? matchedCat.name : resolvedParams.category.trim();
+  }
+
+  const whatsappQuickUrl = `https://wa.me/${siteInfo.whatsapp}?text=${encodeURIComponent(
+    'Hello Bala Enterprise, I would like to request a price quote for industrial lifting equipment.'
+  )}`;
+
   const contactDetails = [
     {
       icon: <Phone className="h-5 w-5 text-[#D85A30]" />,
-      title: 'Call / WhatsApp Sales Desk',
+      title: 'Call Our Sales Team',
       details: phoneDisplay,
       sub: 'Mon-Sat, 9:00 AM - 7:00 PM IST',
       href: `tel:${phoneLink}`,
       trackingType: 'phone' as const,
     },
     {
+      icon: <MessageSquare className="h-5 w-5 text-green-700" />,
+      title: 'WhatsApp Us Directly',
+      details: `WhatsApp ${phoneDisplay}`,
+      sub: 'Share photos or capacity requirements on WhatsApp',
+      href: whatsappQuickUrl,
+      trackingType: 'whatsapp' as const,
+    },
+    {
       icon: <Mail className="h-5 w-5 text-[#D85A30]" />,
       title: 'Email Support',
       details: email,
-      sub: 'Direct response within 24 business hours',
+      sub: 'Replies within 24 business hours',
       href: `mailto:${email}`,
     },
     {
       icon: <MapPin className="h-5 w-5 text-[#D85A30]" />,
-      title: 'Factory & Showroom Address',
+      title: 'Factory & Office Address',
       details: address,
-      sub: 'Prior visit appointment recommended for crane inspections.',
+      sub: 'Open in Google Maps',
       href: googleMapsUrl,
     },
     {
       icon: <Clock className="h-5 w-5 text-[#D85A30]" />,
       title: 'Working Hours',
       details: 'Monday - Saturday: 09:00 AM - 07:00 PM',
-      sub: 'Closed on Sundays and National Holidays.',
+      sub: 'Closed on Sundays & public holidays',
     },
   ];
 
@@ -84,7 +154,7 @@ export default async function ContactPage() {
       {
         '@type': 'ListItem',
         position: 2,
-        name: 'Contact Us',
+        name: 'Request Quote & Contact',
         item: `${SITE_URL}/contact`,
       },
     ],
@@ -93,8 +163,9 @@ export default async function ContactPage() {
   const contactPageSchema = {
     '@context': 'https://schema.org',
     '@type': 'ContactPage',
-    name: 'Contact Bala Enterprise',
-    description: 'Contact details, phone number, email, and GIDC factory address of Bala Enterprise in Bhavnagar, Gujarat.',
+    name: 'Request Quote & Contact Bala Enterprise',
+    description:
+      'Request a price quotation or contact Bala Enterprise in Bhavnagar, Gujarat.',
     url: `${SITE_URL}/contact`,
     mainEntity: {
       '@type': 'LocalBusiness',
@@ -108,13 +179,22 @@ export default async function ContactPage() {
         { '@type': 'City', name: 'Bhavnagar' },
         { '@type': 'AdministrativeArea', name: 'Gujarat' },
       ],
-      sameAs: [siteInfo.tradeindiaUrl, siteInfo.indiamartUrl, siteInfo.facebookUrl, siteInfo.instagramUrl, siteInfo.linkedinUrl, siteInfo.youtubeUrl].filter(Boolean),
-      openingHoursSpecification: [{
-        '@type': 'OpeningHoursSpecification',
-        dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
-        opens: '09:00',
-        closes: '19:00',
-      }],
+      sameAs: [
+        siteInfo.tradeindiaUrl,
+        siteInfo.indiamartUrl,
+        siteInfo.facebookUrl,
+        siteInfo.instagramUrl,
+        siteInfo.linkedinUrl,
+        siteInfo.youtubeUrl,
+      ].filter(Boolean),
+      openingHoursSpecification: [
+        {
+          '@type': 'OpeningHoursSpecification',
+          dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+          opens: '09:00',
+          closes: '19:00',
+        },
+      ],
       address: {
         '@type': 'PostalAddress',
         streetAddress: address,
@@ -136,160 +216,170 @@ export default async function ContactPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(contactPageSchema).replace(/</g, '\\u003c') }}
       />
+
       {/* Engineering blueprint dot grid */}
-      <div 
-        className="absolute inset-0 opacity-40 pointer-events-none" 
-        style={{ 
-          backgroundImage: 'radial-gradient(circle at 2px 2px, #E5E4DE 1px, transparent 0)', 
-          backgroundSize: '20px 20px' 
-        }} 
+      <div
+        className="absolute inset-0 opacity-40 pointer-events-none"
+        style={{
+          backgroundImage: 'radial-gradient(circle at 2px 2px, #E5E4DE 1px, transparent 0)',
+          backgroundSize: '20px 20px',
+        }}
       />
 
-      {/* Page Header */}
-      <div className="relative bg-[#1A1A18] text-white overflow-hidden py-10 sm:py-16 md:py-20 border-b border-[#2A2A28]">
-        {/* Dot pattern overlay inside header */}
-        <div 
-          className="absolute inset-0 opacity-15 pointer-events-none z-10" 
-          style={{ 
-            backgroundImage: 'radial-gradient(circle at 2px 2px, white 1px, transparent 0)', 
-            backgroundSize: '20px 20px' 
-          }} 
+      {/* Page Header — Full readable width on mobile, split layout on desktop */}
+      <div className="relative bg-[#1A1A18] text-white overflow-hidden py-10 sm:py-14 md:py-16 border-b border-[#2A2A28]">
+        <div
+          className="absolute inset-0 opacity-15 pointer-events-none z-10"
+          style={{
+            backgroundImage: 'radial-gradient(circle at 2px 2px, white 1px, transparent 0)',
+            backgroundSize: '20px 20px',
+          }}
         />
 
-        <div className="absolute top-0 right-0 h-full w-[38%] sm:w-[45%] lg:w-[50%] bg-[#1A1A18] origin-top-right transform skew-x-[-12deg] sm:skew-x-[-15deg] translate-x-[8%] sm:translate-x-[10%] z-0 overflow-hidden border-l border-white/10">
-          <div className="absolute inset-0 transform skew-x-[12deg] sm:skew-x-[15deg] -translate-x-[8%] sm:-translate-x-[10%] w-[130%] h-full">
+        <div className="absolute top-0 right-0 h-full w-full sm:w-[45%] lg:w-[50%] bg-[#1A1A18] sm:origin-top-right sm:transform sm:skew-x-[-15deg] sm:translate-x-[10%] z-0 overflow-hidden sm:border-l sm:border-white/10">
+          <div className="absolute inset-0 sm:transform sm:skew-x-[15deg] sm:-translate-x-[10%] w-full sm:w-[130%] h-full">
             <Image
               src="/Image_from_internet/pexels-enesbeydilli-30278762.jpg"
               alt="Bala Enterprise Contact Office"
               fill
               priority
-              className="object-cover object-center opacity-60 sm:opacity-70 hover:scale-105 transition-transform duration-700"
+              className="object-cover object-center opacity-25 sm:opacity-70"
             />
-            <div className="absolute inset-0 bg-[#D85A30]/30 mix-blend-multiply" />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#1A1A18] via-[#1A1A18]/40 to-transparent" />
+            <div className="absolute inset-0 bg-[#D85A30]/25 mix-blend-multiply" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#1A1A18] via-[#1A1A18]/75 sm:via-[#1A1A18]/40 to-transparent" />
           </div>
         </div>
-        
+
         <div className="section-container relative z-10 w-full">
-          <div className="max-w-[65%] sm:max-w-[55%] lg:max-w-[60%] space-y-2 sm:space-y-3">
+          <div className="max-w-full sm:max-w-[58%] lg:max-w-[60%] space-y-2.5">
             <p className="label-tech text-[#D85A30] block">
-              B2B Sales & Quote Desk
+              Request Price Quote &amp; Contact
             </p>
             <h1 className="heading-display uppercase text-white font-black">
-              Contact <span className="text-[#D85A30] italic font-medium">Us.</span>
+              Request a <span className="text-[#D85A30] italic font-medium">Quotation.</span>
             </h1>
-            <p className="body-text text-white/80 max-w-xl text-xs sm:text-sm leading-relaxed">
-              Get in touch with our Bhavnagar GIDC sales team. Submit your load parameters for fast price quotes and layout drawings.
+            <p className="body-text text-white/85 max-w-xl text-xs sm:text-sm leading-relaxed">
+              Tell us what crane, hoist, or lifting equipment you need. Our Bhavnagar team replies within 24 hours with price, delivery time, and GST invoice details.
             </p>
           </div>
         </div>
       </div>
 
-      {/* Main Content Layout */}
-      <section className="py-16 sm:py-20 bg-[#F7EBDD] relative overflow-hidden border-b border-border/10">
-        <div 
-          className="absolute inset-0 opacity-40 pointer-events-none" 
-          style={{ 
-            backgroundImage: 'radial-gradient(circle at 2px 2px, #E5E4DE 1px, transparent 0)', 
-            backgroundSize: '20px 20px' 
-          }} 
+      {/* Main Content Layout: Quotation Form First on Mobile */}
+      <section className="py-10 sm:py-16 bg-[#F7EBDD] relative overflow-hidden border-b border-black/10">
+        <div
+          className="absolute inset-0 opacity-40 pointer-events-none"
+          style={{
+            backgroundImage: 'radial-gradient(circle at 2px 2px, #E5E4DE 1px, transparent 0)',
+            backgroundSize: '20px 20px',
+          }}
         />
 
         <div className="section-container relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-            
-            {/* Left Column: Contact details card list */}
-            <div className="lg:col-span-5 space-y-6 sm:space-y-8">
-              <div className="space-y-2 sm:space-y-3">
-                <p className="label-tech mb-1">
-                  Direct Support
-                </p>
-                <h2 className="heading-section text-[#131312] font-black uppercase">
-                  Reach Out Directly <br />
-                  <span className="text-[#D85A30] italic font-medium">To Our Team.</span>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+            {/* Quotation Form Column — First on mobile (order-1), Right on desktop (lg:order-2) */}
+            <div id="quotation-form" className="order-1 lg:order-2 lg:col-span-7">
+              <EnquiryForm
+                sourcePage="contactpage"
+                initialEquipment={preselectedEquipment}
+                equipmentOptions={equipmentOptions}
+                categoryOptions={categoryOptions}
+                whatsappNumber={siteInfo.whatsapp}
+                title="Request a Free Price Quote"
+                subtitle="Takes 30 seconds. Pick your machine (or type it below) and enter your phone number."
+                submitLabel="Submit Quote Request"
+              />
+            </div>
+
+            {/* Direct Support + How It Works Column — Second on mobile (order-2), Left on desktop (lg:order-1) */}
+            <div className="order-2 lg:order-1 lg:col-span-5 space-y-6">
+              {/* Simple 3-Step Guide */}
+              <div className="bg-white border border-black/10 p-5 sm:p-6 shadow-sm space-y-4">
+                <div className="flex items-center gap-2.5 border-b border-black/10 pb-3">
+                  <ClipboardList className="h-5 w-5 text-[#D85A30] shrink-0" />
+                  <h2 className="font-heading text-sm sm:text-base font-black uppercase text-[#131312]">
+                    How Quotation Works
+                  </h2>
+                </div>
+                <ol className="space-y-3 text-xs sm:text-sm text-[#131312]/80">
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="h-4 w-4 text-[#D85A30] shrink-0 mt-0.5" />
+                    <span>
+                      <strong className="text-[#131312]">1. Share your requirement:</strong> Choose the machine or mention load capacity (e.g., 2 Ton) and quantity.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="h-4 w-4 text-[#D85A30] shrink-0 mt-0.5" />
+                    <span>
+                      <strong className="text-[#131312]">2. Quick team callback:</strong> Our Bhavnagar sales team confirms specs, stock, and transport cost.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="h-4 w-4 text-[#D85A30] shrink-0 mt-0.5" />
+                    <span>
+                      <strong className="text-[#131312]">3. Formal GST quote:</strong> Get clear pricing with 18% GST invoice &amp; pan-India delivery timeline.
+                    </span>
+                  </li>
+                </ol>
+              </div>
+
+              {/* Direct Contact Cards */}
+              <div className="space-y-3">
+                <h2 className="font-heading text-base sm:text-lg font-black uppercase text-[#131312]">
+                  Other Ways to Reach Us
                 </h2>
-                <p className="body-text text-[#131312]/80 leading-relaxed text-xs sm:text-sm">
-                  Have questions about crane capacity, beam span, or custom track design? Our team is available during plant working hours.
-                </p>
-              </div>
-
-              {/* Details List */}
-              <div className="grid grid-cols-1 gap-3 sm:gap-4 pt-1">
-                {contactDetails.map((detail, idx) => (
-                  <div key={idx} className="flex gap-3 sm:gap-4 p-3.5 sm:p-4 bg-white/60 backdrop-blur-sm border border-black/10 rounded-none hover:border-[#D85A30]/40 transition-all duration-300 relative overflow-hidden shadow-sm">
-                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-none bg-[#F7EBDD] flex items-center justify-center shrink-0 border border-border">
-                      {detail.icon}
-                    </div>
-                    <div className="space-y-0.5 sm:space-y-1 font-sans">
-                      <h4 className="label-tech !text-[10px] sm:!text-xs !text-[#131312]">
-                        {detail.title}
-                      </h4>
-                      {detail.href ? (
-                        detail.trackingType === 'phone' ? (
-                          <TrackedLink
-                            href={detail.href}
-                            trackingType="phone"
-                            trackingSource="contact-page"
-                            trackingPhone={phoneLink}
-                            className="block text-xs sm:text-sm font-bold text-[#D85A30] hover:underline"
-                          >
-                            {detail.details}
-                          </TrackedLink>
+                <div className="grid grid-cols-1 gap-3">
+                  {contactDetails.map((detail, idx) => (
+                    <div
+                      key={idx}
+                      className="flex gap-3.5 p-4 bg-white border border-black/10 hover:border-[#D85A30]/40 transition-all duration-300 shadow-sm"
+                    >
+                      <div className="w-10 h-10 bg-[#FAF9F6] flex items-center justify-center shrink-0 border border-black/10">
+                        {detail.icon}
+                      </div>
+                      <div className="space-y-0.5 font-sans min-w-0">
+                        <h3 className="text-xs font-bold uppercase tracking-wider text-[#131312]/70">
+                          {detail.title}
+                        </h3>
+                        {detail.href ? (
+                          detail.trackingType ? (
+                            <TrackedLink
+                              href={detail.href}
+                              trackingType={detail.trackingType}
+                              trackingSource="contact-page"
+                              trackingPhone={detail.trackingType === 'phone' ? phoneLink : undefined}
+                              target={detail.href.startsWith('http') ? '_blank' : undefined}
+                              rel={detail.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                              className="block text-sm font-bold text-[#D85A30] hover:underline break-words"
+                            >
+                              {detail.details}
+                            </TrackedLink>
+                          ) : (
+                            <a
+                              href={detail.href}
+                              target={detail.href.startsWith('http') ? '_blank' : undefined}
+                              rel={detail.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                              className="block text-sm font-bold text-[#D85A30] hover:underline break-words"
+                            >
+                              {detail.details}
+                            </a>
+                          )
                         ) : (
-                          <a
-                            href={detail.href}
-                            target={detail.href.startsWith('http') ? '_blank' : undefined}
-                            rel={detail.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-                            className="block text-xs sm:text-sm font-bold text-[#D85A30] hover:underline"
-                          >
-                            {detail.details}
-                          </a>
-                        )
-                      ) : (
-                        <p className="text-xs sm:text-sm font-bold text-[#131312]">{detail.details}</p>
-                      )}
-                      <p className="text-[10px] sm:text-xs text-muted-foreground">{detail.sub}</p>
+                          <p className="text-sm font-bold text-[#131312]">{detail.details}</p>
+                        )}
+                        <p className="text-xs text-[#131312]/65">{detail.sub}</p>
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Right Column: Enquiry Form Container */}
-            <div className="lg:col-span-7 space-y-6">
-              <div className="bg-[#131312] text-white border border-white/10 p-5 sm:p-8 shadow-lg relative overflow-hidden">
-                <div 
-                  className="absolute inset-0 opacity-[0.05] pointer-events-none" 
-                  style={{ 
-                    backgroundImage: 'radial-gradient(circle at 2px 2px, white 1px, transparent 0)', 
-                    backgroundSize: '1.5rem 1.5rem' 
-                  }} 
-                />
-                
-                <div className="mb-5 sm:mb-6 space-y-2 relative z-10 border-b border-white/10 pb-4 sm:pb-6">
-                  <div className="flex items-center gap-2.5">
-                    <ShieldCheck className="h-5 w-5 sm:h-6 sm:w-6 text-[#D85A30]" />
-                    <h3 className="font-heading text-base sm:text-xl font-bold uppercase tracking-wider text-white">
-                      Request Layout & Price Quote
-                    </h3>
-                  </div>
-                  <p className="body-text text-white/70 text-xs sm:text-sm">
-                    Complete the form below. Our team will reply with technical specifications and pricing within 24 hours.
-                  </p>
-                </div>
-
-                <div className="relative z-10">
-                  <EnquiryForm sourcePage="contactpage" />
+                  ))}
                 </div>
               </div>
             </div>
-
           </div>
         </div>
       </section>
 
       {/* Map Embed Section */}
-      <section className="relative w-full h-80 sm:h-96 border-t border-black/10 bg-[#131312]">
+      <section className="relative w-full h-72 sm:h-96 border-t border-black/10 bg-[#131312]">
         <iframe
           src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d118943.46914569502!2d72.1009139828458!3d21.751996503923984!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x395f507b53805eb3%3A0xc3cfc2d76587c6b5!2sBhavnagar%2C%20Gujarat!5e0!3m2!1sen!2sin!4v1700000000000!5m2!1sen!2sin"
           className="absolute inset-0 w-full h-full border-0 filter grayscale contrast-125 opacity-85"

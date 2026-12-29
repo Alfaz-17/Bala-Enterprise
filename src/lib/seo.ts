@@ -11,6 +11,7 @@ export function buildPageSeoTitle(value: string, maxLength = 60): string {
   const cleanValue = value.replace(/\s+/g, ' ').trim().replace(/\s*\|\s*Bala Enterprise$/i, '');
   const titlePart = trimMetaText(cleanValue || 'Industrial Equipment', maxLength - suffix.length)
     .replace(/…$/, '')
+    .replace(/[,:\-–&|]+$/, '')
     .trim();
   return titlePart || 'Industrial Equipment';
 }

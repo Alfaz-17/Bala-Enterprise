@@ -44,6 +44,8 @@ export default function NewCategoryPage() {
         seoDescription: formData.get('seoDescription') as string,
         h1: formData.get('h1') as string,
         intro: formData.get('intro') as string,
+        buyingGuide: String(formData.get('buyingGuide') || '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean),
+        applications: String(formData.get('applications') || '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean),
         faqs: parseFaqLines(String(formData.get('faqs') || '')),
         sortOrder: parseInt(formData.get('sortOrder') as string) || 0,
       };
@@ -119,6 +121,8 @@ export default function NewCategoryPage() {
           <div><label htmlFor="seoDescription" className="block text-sm font-medium text-foreground mb-1">SEO description (max 170 characters)</label><textarea id="seoDescription" name="seoDescription" maxLength={170} rows={3} className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
           <div><label htmlFor="h1" className="block text-sm font-medium text-foreground mb-1">Page heading (H1)</label><input id="h1" name="h1" maxLength={180} className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
           <div><label htmlFor="intro" className="block text-sm font-medium text-foreground mb-1">Category introduction</label><textarea id="intro" name="intro" maxLength={2000} rows={5} className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
+          <div><label htmlFor="buyingGuide" className="block text-sm font-medium text-foreground mb-1">Buying guide tips (one per line)</label><textarea id="buyingGuide" name="buyingGuide" rows={4} className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
+          <div><label htmlFor="applications" className="block text-sm font-medium text-foreground mb-1">Industrial applications (one per line)</label><textarea id="applications" name="applications" rows={4} className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
           <div><label htmlFor="faqs" className="block text-sm font-medium text-foreground mb-1">Category FAQs (one per line: question | answer)</label><textarea id="faqs" name="faqs" rows={4} className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
         </div>
 

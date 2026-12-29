@@ -10,6 +10,9 @@ interface EnquiryRow {
   companyName?: string;
   phone: string;
   email?: string;
+  productName?: string;
+  quantity?: number;
+  city?: string;
   message: string;
   sourcePage: string;
   status: string;
@@ -31,29 +34,40 @@ export default function AdminEnquiriesPage() {
   const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
-    fetchEnquiries();
-  }, [statusFilter]);
+    let cancelled = false;
 
-  async function fetchEnquiries() {
-    setLoading(true);
-    setLoadError('');
-    const url = statusFilter
-      ? `/api/enquiries?status=${statusFilter}&limit=50`
-      : '/api/enquiries?limit=50';
-    try {
-      const res = await fetch(url);
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.error?.message || 'Could not load enquiries. Please refresh and try again.');
+    async function loadEnquiries() {
+      setLoading(true);
+      setLoadError('');
+      const url = statusFilter
+        ? `/api/enquiries?status=${statusFilter}&limit=50`
+        : '/api/enquiries?limit=50';
+      try {
+        const res = await fetch(url);
+        const json = await res.json();
+        if (!res.ok || !json.success) {
+          throw new Error(json.error?.message || 'Could not load enquiries. Please refresh and try again.');
+        }
+        if (!cancelled) {
+          setEnquiries(json.data?.data || []);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setEnquiries([]);
+          setLoadError(error instanceof Error ? error.message : 'Could not load enquiries. Please refresh and try again.');
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
-      setEnquiries(json.data?.data || []);
-    } catch (error) {
-      setEnquiries([]);
-      setLoadError(error instanceof Error ? error.message : 'Could not load enquiries. Please refresh and try again.');
-    } finally {
-      setLoading(false);
     }
-  }
+
+    loadEnquiries();
+    return () => {
+      cancelled = true;
+    };
+  }, [statusFilter]);
 
   async function updateStatus(id: string, status: string) {
     const promise = fetch('/api/enquiries', {
@@ -141,9 +155,10 @@ export default function AdminEnquiriesPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border bg-muted/50">
-                <th className="text-left px-4 py-3 font-medium text-muted-foreground">Name</th>
-                <th className="text-left px-4 py-3 font-medium text-muted-foreground">Phone</th>
-                <th className="text-left px-4 py-3 font-medium text-muted-foreground">Product</th>
+                <th className="text-left px-4 py-3 font-medium text-muted-foreground">Customer</th>
+                <th className="text-left px-4 py-3 font-medium text-muted-foreground">Contact</th>
+                <th className="text-left px-4 py-3 font-medium text-muted-foreground">Equipment &amp; Qty</th>
+                <th className="text-left px-4 py-3 font-medium text-muted-foreground">Requirement</th>
                 <th className="text-left px-4 py-3 font-medium text-muted-foreground">Source</th>
                 <th className="text-left px-4 py-3 font-medium text-muted-foreground">Date</th>
                 <th className="text-left px-4 py-3 font-medium text-muted-foreground w-36">Status</th>
@@ -153,7 +168,7 @@ export default function AdminEnquiriesPage() {
             <tbody>
               {enquiries.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="text-center py-12 text-muted-foreground">
+                  <td colSpan={8} className="text-center py-12 text-muted-foreground">
                     No enquiries found
                   </td>
                 </tr>
@@ -161,17 +176,31 @@ export default function AdminEnquiriesPage() {
                 enquiries.map((enq) => (
                   <tr
                     key={enq._id}
-                    className="border-b border-border last:border-0 hover:bg-accent/50 transition-colors"
+                    className="border-b border-border last:border-0 hover:bg-accent/50 transition-colors align-top"
                   >
                     <td className="px-4 py-3">
                       <div className="font-medium">{enq.name}</div>
                       {enq.companyName && (
                         <div className="text-xs text-muted-foreground">{enq.companyName}</div>
                       )}
+                      {enq.city && (
+                        <div className="text-xs text-muted-foreground">Location: {enq.city}</div>
+                      )}
                     </td>
-                    <td className="px-4 py-3">{enq.phone}</td>
+                    <td className="px-4 py-3">
+                      <div>{enq.phone}</div>
+                      {enq.email && (
+                        <div className="text-xs text-muted-foreground">{enq.email}</div>
+                      )}
+                    </td>
                     <td className="px-4 py-3 text-muted-foreground">
-                      {enq.product?.name || '—'}
+                      <div>{enq.product?.name || enq.productName || '—'}</div>
+                      {enq.quantity && enq.quantity > 1 && (
+                        <div className="text-xs font-medium text-foreground">Qty: {enq.quantity}</div>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground max-w-xs">
+                      <p className="line-clamp-3 whitespace-pre-line">{enq.message}</p>
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">{enq.sourcePage}</td>
                     <td className="px-4 py-3 text-muted-foreground">

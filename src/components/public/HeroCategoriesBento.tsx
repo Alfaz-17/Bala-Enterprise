@@ -86,7 +86,7 @@ export default function HeroCategoriesBento({ categories }: HeroCategoriesBentoP
             return (
               <Link
                 key={`${cat._id}-${index}`}
-                href={`/products?category=${cat.slug}`}
+                href={`/products/category/${cat.slug}`}
                 className="group flex flex-col items-center justify-center p-2 w-36 sm:w-48 md:w-52 h-44 sm:h-56 shrink-0 text-center transition-all duration-300"
               >
                 {/* Floating Image Preview */}

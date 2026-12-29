@@ -2,7 +2,7 @@ import { connectToDatabase } from '@/lib/mongoose';
 import { BlogPost } from '@/models/BlogPost';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowLeft, Calendar, User } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { SITE_URL } from '@/lib/site-config';
@@ -162,22 +162,22 @@ export default async function BlogDetailPage({ params }: PageProps) {
           }} 
         />
 
-        <div className="absolute top-0 right-0 h-full w-[42%] sm:w-[45%] lg:w-[50%] bg-[#1A1A18] origin-top-right transform skew-x-[-12deg] sm:skew-x-[-15deg] translate-x-[8%] sm:translate-x-[10%] z-0 overflow-hidden border-l border-white/10">
-          <div className="absolute inset-0 transform skew-x-[12deg] sm:skew-x-[15deg] -translate-x-[8%] sm:-translate-x-[10%] w-[130%] h-full">
+        <div className="absolute top-0 right-0 h-full w-full sm:w-[45%] lg:w-[50%] bg-[#1A1A18] sm:origin-top-right sm:transform sm:skew-x-[-15deg] sm:translate-x-[10%] z-0 overflow-hidden sm:border-l sm:border-white/10">
+          <div className="absolute inset-0 sm:transform sm:skew-x-[15deg] sm:-translate-x-[10%] w-full sm:w-[130%] h-full">
             <Image
               src="/Image_from_internet/pexels-pixabay-236709.jpg"
               alt="Industrial lifting equipment and factory workspace"
               fill
               priority
-              className="object-cover object-center opacity-60 sm:opacity-70 hover:scale-105 transition-transform duration-700"
+              className="object-cover object-center opacity-25 sm:opacity-70 hover:scale-105 transition-transform duration-700"
             />
-            <div className="absolute inset-0 bg-[#D85A30]/30 mix-blend-multiply" />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#1A1A18] via-[#1A1A18]/40 to-transparent" />
+            <div className="absolute inset-0 bg-[#D85A30]/25 mix-blend-multiply" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#1A1A18] via-[#1A1A18]/75 sm:via-[#1A1A18]/40 to-transparent" />
           </div>
         </div>
         
         <div className="section-container relative z-10 w-full">
-          <div className="max-w-[55%] sm:max-w-[50%] lg:max-w-[60%] space-y-3">
+          <div className="max-w-full sm:max-w-[55%] lg:max-w-[60%] space-y-3">
             <div className="flex flex-wrap items-center gap-3">
               <span className="label-tech text-[#D85A30]">
                 {new Date(post.publishedAt).toLocaleDateString()}

@@ -19,40 +19,69 @@ export async function GET() {
     await connectToDatabase();
 
     const products = await Product.find({ status: 'active' })
-      .select('_id slug')
+      .select('_id name slug capacity capacityUnit')
       .lean();
     const productIds = products.map((product) => product._id);
     const imageRecords = productIds.length
       ? await ProductImage.find({ product: { $in: productIds } })
-          .sort({ product: 1, sortOrder: 1, createdAt: 1 })
-          .select('product url')
+          .sort({ product: 1, isPrimary: -1, sortOrder: 1, createdAt: 1 })
+          .select('product url altText caption')
           .lean()
       : [];
 
-    const imagesByProduct = new Map<string, Set<string>>();
+    const imagesByProduct = new Map<
+      string,
+      Array<{ url: string; altText?: string; caption?: string }>
+    >();
+    const seenUrlsByProduct = new Map<string, Set<string>>();
+
     for (const image of imageRecords) {
       const imageUrl = toAbsoluteUrl(image.url);
       if (!imageUrl) continue;
       const key = String(image.product);
-      const urls = imagesByProduct.get(key) || new Set<string>();
-      urls.add(imageUrl);
-      imagesByProduct.set(key, urls);
+      const seen = seenUrlsByProduct.get(key) || new Set<string>();
+      if (seen.has(imageUrl)) continue;
+      seen.add(imageUrl);
+      seenUrlsByProduct.set(key, seen);
+
+      const list = imagesByProduct.get(key) || [];
+      list.push({
+        url: imageUrl,
+        altText: image.altText,
+        caption: image.caption,
+      });
+      imagesByProduct.set(key, list);
     }
 
     const productEntries = products
       .filter((product) => Boolean(product.slug && !/\s/.test(product.slug)))
       .map((product) => {
-        const images = [...(imagesByProduct.get(String(product._id)) || [])];
+        const images = imagesByProduct.get(String(product._id)) || [];
         if (!images.length) return '';
         const productUrl = `${SITE_URL}/products/${encodeURIComponent(product.slug)}`;
+        const capacitySuffix =
+          product.capacity &&
+          !product.name.toLowerCase().includes(product.capacity.toLowerCase())
+            ? ` (${product.capacity}${product.capacityUnit && !product.capacity.toLowerCase().includes(product.capacityUnit.toLowerCase()) ? ` ${product.capacityUnit}` : ''})`
+            : '';
+
         return [
           '  <url>',
           `    <loc>${escapeXml(productUrl)}</loc>`,
-          ...images.map((imageUrl) => [
-            '    <image:image>',
-            `      <image:loc>${escapeXml(imageUrl)}</image:loc>`,
-            '    </image:image>',
-          ].join('\n')),
+          ...images.map((img, index) => {
+            const title = `${product.name}${capacitySuffix} - View ${index + 1} | Bala Enterprise`;
+            const caption =
+              img.caption?.trim() ||
+              img.altText?.trim() ||
+              `${product.name}${capacitySuffix} supplied by Bala Enterprise, Bhavnagar, Gujarat`;
+            return [
+              '    <image:image>',
+              `      <image:loc>${escapeXml(img.url)}</image:loc>`,
+              `      <image:title>${escapeXml(title)}</image:title>`,
+              `      <image:caption>${escapeXml(caption)}</image:caption>`,
+              '    </image:image>',
+            ].join('\n');
+          }),
           '  </url>',
         ].join('\n');
       })

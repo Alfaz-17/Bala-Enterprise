@@ -33,13 +33,25 @@ export async function GET(request: NextRequest) {
     const limit = Math.min(500, Math.max(1, parseInt(searchParams.get('limit') || '10', 10)));
 
     // Build filter
-    const filter: Record<string, any> = {};
+    const filter: Record<string, unknown> = {};
 
-    if (search) {
+    if (search && search.trim()) {
+      const escaped = search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const matchingCategories = await Category.find({
+        status: 'active',
+        name: { $regex: escaped, $options: 'i' },
+      })
+        .select('_id')
+        .lean();
+      const matchingCategoryIds = matchingCategories.map((c) => c._id);
+
       filter.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { modelNumber: { $regex: search, $options: 'i' } },
-        { shortDescription: { $regex: search, $options: 'i' } },
+        { name: { $regex: escaped, $options: 'i' } },
+        { modelNumber: { $regex: escaped, $options: 'i' } },
+        { capacity: { $regex: escaped, $options: 'i' } },
+        { brand: { $regex: escaped, $options: 'i' } },
+        { shortDescription: { $regex: escaped, $options: 'i' } },
+        ...(matchingCategoryIds.length ? [{ category: { $in: matchingCategoryIds } }] : []),
       ];
     }
 
@@ -67,7 +79,8 @@ export async function GET(request: NextRequest) {
 
     const total = await Product.countDocuments(filter);
     const products = await Product.find(filter)
-      .select('name slug modelNumber capacity capacityUnit priceDisplay shortDescription featured status redirectToSlug')
+      .populate('category', 'name slug')
+      .select('name slug modelNumber capacity capacityUnit priceDisplay shortDescription featured status redirectToSlug category')
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)

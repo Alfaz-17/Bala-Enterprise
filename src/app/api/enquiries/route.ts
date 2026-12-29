@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import mongoose from 'mongoose';
 import { connectToDatabase } from '@/lib/mongoose';
 import { Enquiry } from '@/models/Enquiry';
 import { Product } from '@/models/Product';
@@ -42,7 +43,7 @@ export async function GET(request: NextRequest) {
 
 /**
  * POST /api/enquiries
- * Public endpoint — contact form / "Enquire Now" submissions.
+ * Public endpoint — contact form / "Request Quote" submissions.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -55,10 +56,14 @@ export async function POST(request: NextRequest) {
     }
 
     const { productId, ...rest } = parsed.data;
+    const validProductId =
+      productId && mongoose.Types.ObjectId.isValid(productId)
+        ? new mongoose.Types.ObjectId(productId)
+        : undefined;
 
     const enquiry = await Enquiry.create({
       ...rest,
-      product: productId || undefined,
+      product: validProductId,
     });
 
     return createdResponse({

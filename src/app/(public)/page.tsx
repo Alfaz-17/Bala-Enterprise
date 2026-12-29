@@ -12,6 +12,7 @@ import { SiteSettings } from '@/models/SiteSettings';
 import ProductCard from '@/components/public/ProductCard';
 import FactoryGallery from '@/components/public/FactoryGallery';
 import HeroCategoriesBento from '@/components/public/HeroCategoriesBento';
+import HeroSearchBar from '@/components/public/HeroSearchBar';
 import type { Metadata } from 'next';
 import { buildPublicSiteInfo, DEFAULT_SITE_INFO, SITE_URL } from '@/lib/site-config';
 
@@ -69,19 +70,28 @@ async function getHomePageData() {
     settingsMap[s.settingKey] = s.settingValue;
   }
 
-  // Attach main thumbnail image to each product
+  // Attach main thumbnail image to each product (primary first, fallback by sortOrder)
   const productIds = featuredProducts.map((p) => p._id);
   const prodThumbnails = await ProductImage.find({
     product: { $in: productIds },
-    isPrimary: true,
-  }).select('product url altText').lean();
-  const prodThumbMap = new Map(prodThumbnails.map((t) => [String(t.product), t]));
+  })
+    .sort({ isPrimary: -1, sortOrder: 1, createdAt: 1 })
+    .select('product url altText')
+    .lean();
+  const prodThumbMap = new Map<string, (typeof prodThumbnails)[number]>();
+  for (const thumb of prodThumbnails) {
+    const pid = String(thumb.product);
+    if (!prodThumbMap.has(pid)) prodThumbMap.set(pid, thumb);
+  }
 
   const mappedProducts = featuredProducts.map((p) => ({
     ...p,
     _id: String(p._id),
     category: p.category && typeof p.category === 'object'
-      ? { name: (p.category as any).name, slug: (p.category as any).slug }
+      ? {
+          name: (p.category as { name?: string }).name,
+          slug: (p.category as { slug?: string }).slug,
+        }
       : String(p.category),
     thumbnail: prodThumbMap.get(String(p._id))?.url || undefined,
     thumbnailAlt: prodThumbMap.get(String(p._id))?.altText || `${p.name}${p.capacity ? ` ${p.capacity}${p.capacityUnit && !p.capacity.toLowerCase().includes(p.capacityUnit.toLowerCase()) ? ` ${p.capacityUnit}` : ''}` : ''} industrial equipment`,
@@ -196,36 +206,41 @@ export default async function HomePage() {
         />
 
         {/* Content Container */}
-        <div className="relative z-20 w-full max-w-7xl mx-auto px-4 sm:px-8 lg:px-16 pt-28 sm:pt-32 lg:pt-40 pb-16 flex items-center">
-          <div className="max-w-md text-left space-y-2.5">
-            <span className="label-tech !text-[9px] sm:!text-[10px] tracking-[0.2em] block drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] text-[#D85A30]">
-              Bala Enterprise | Industrial Cranes & Hoists
+        <div className="relative z-20 w-full max-w-7xl mx-auto px-4 sm:px-8 lg:px-16 pt-24 sm:pt-28 lg:pt-32 pb-14 flex items-center">
+          <div className="max-w-xl text-left space-y-3">
+            <span className="label-tech !text-[10px] sm:!text-xs tracking-[0.2em] block drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] text-[#D85A30]">
+              Bala Enterprise | Bhavnagar, Gujarat
             </span>
             
-            <h1 className="font-heading uppercase text-white font-black tracking-tight text-xl sm:text-2xl md:text-3xl leading-tight drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)]">
+            <h1 className="font-heading uppercase text-white font-black tracking-tight text-2xl sm:text-3xl md:text-4xl leading-tight drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)]">
               Bala Enterprise <br />
-              <span className="text-base sm:text-lg md:text-xl block text-white/90 font-medium normal-case tracking-tight mt-1 mb-2">
-                Cranes, Hoists & Winches
+              <span className="text-lg sm:text-xl md:text-2xl block text-white/95 font-semibold normal-case tracking-tight mt-1 mb-1">
+                Cranes, Hoists &amp; Winches
               </span>
               <span className="text-[#D85A30] italic font-medium">Built Heavy for Factory Work.</span>
             </h1>
             
-            <p className="font-sans text-xs sm:text-sm text-white/90 font-medium leading-relaxed max-w-sm drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
-              Bala Enterprise is a leading manufacturer of strong overhead cranes, wire rope hoists & lifting machinery in Bhavnagar, Gujarat. Built for heavy factory work.
+            <p className="font-sans text-xs sm:text-sm text-white/90 font-medium leading-relaxed max-w-md drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
+              Manufacturer of overhead cranes, wire rope hoists, electric winches, and stackers across India — with full GST billing.
             </p>
 
-            <div className="flex flex-wrap items-center gap-2.5 pt-2">
+            {/* Quick Search Bar + Popular Category Shortcuts */}
+            <HeroSearchBar
+              quickCategories={categories.map((c) => ({ name: c.name, slug: c.slug }))}
+            />
+
+            <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
                 href="/contact"
-                className="px-5 py-2.5 bg-[#D85A30] text-white text-[10px] sm:text-xs font-sans font-bold uppercase tracking-wider hover:bg-[#c24a24] transition-colors rounded-none shadow-md"
+                className="min-h-11 inline-flex items-center px-5 py-2.5 bg-[#D85A30] text-white text-xs font-sans font-bold uppercase tracking-wider hover:bg-[#c24a24] transition-colors rounded-none shadow-md"
               >
-                Get Price Quote
+                Request Price Quote
               </Link>
               <Link
                 href="/products"
-                className="px-5 py-2.5 border border-white/40 text-white hover:border-white hover:bg-white/10 text-[10px] sm:text-xs font-sans font-bold uppercase tracking-wider transition-colors rounded-none bg-black/40 backdrop-blur-xs"
+                className="min-h-11 inline-flex items-center px-5 py-2.5 border border-white/45 text-white hover:border-white hover:bg-white/10 text-xs font-sans font-bold uppercase tracking-wider transition-colors rounded-none bg-black/45 backdrop-blur-xs"
               >
-                Browse Inventory
+                Browse All Products
               </Link>
             </div>
           </div>
@@ -477,6 +492,33 @@ export default async function HomePage() {
           </div>
         </section>
       )}
+
+      {/* 08. SIMPLE BOTTOM QUOTATION CTA */}
+      <section className="py-14 sm:py-16 bg-[#F7EBDD] text-[#131312] border-t border-black/10">
+        <div className="section-container max-w-4xl text-center space-y-4">
+          <p className="label-tech text-[#D85A30]">Need a Price Quote?</p>
+          <h2 className="heading-section text-[#131312] font-black uppercase">
+            Tell Us What Equipment Your Factory Needs
+          </h2>
+          <p className="body-text text-[#131312]/75 max-w-xl mx-auto text-xs sm:text-sm">
+            Share your load weight, machine type, or quantity. We reply within 24 hours with clear pricing and 18% GST billing.
+          </p>
+          <div className="flex flex-wrap justify-center gap-3 pt-2">
+            <Link
+              href="/contact"
+              className="min-h-12 inline-flex items-center px-6 py-3 bg-[#D85A30] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#c24a24] transition-colors shadow-sm"
+            >
+              Request Free Quote
+            </Link>
+            <a
+              href={`tel:${siteInfo.phone}`}
+              className="min-h-12 inline-flex items-center px-6 py-3 border border-black/20 bg-white text-[#131312] text-xs font-bold uppercase tracking-wider hover:border-[#D85A30] hover:text-[#D85A30] transition-colors"
+            >
+              Call {siteInfo.phoneDisplay}
+            </a>
+          </div>
+        </div>
+      </section>
 
     </div>
   );

@@ -8,7 +8,6 @@ import {
   CORE_CATEGORIES,
   DEFAULT_FALLBACK_IMAGE,
   NormalizedTradeIndiaProduct,
-  buildDefaultSeoMetadata,
   buildTradeIndiaProductUrl,
   cleanCapacityValue,
   escapeRegex,
@@ -21,6 +20,10 @@ import {
   sanitizeTradeIndiaText,
   slugify,
 } from './tradeindia-utils';
+import {
+  buildProductSeoEnrichment,
+  getCategorySeoProfile,
+} from './catalog-seo';
 
 export * from './tradeindia-utils';
 
@@ -141,6 +144,7 @@ export async function ensureCoreCategories(): Promise<Map<string, any>> {
 
   for (const def of CORE_CATEGORIES) {
     const found = bySlug.get(def.slug);
+    const seoProfile = getCategorySeoProfile(def);
     if (found) {
       await Category.updateOne(
         { _id: found._id },
@@ -149,6 +153,28 @@ export async function ensureCoreCategories(): Promise<Map<string, any>> {
             name: def.name,
             description: found.description || def.description,
             imageUrl: found.imageUrl || def.imageUrl,
+            imageAltText:
+              found.imageAltText || `${seoProfile.h1} supplied by Bala Enterprise, Bhavnagar`,
+            seoTitle: found.seoTitle || seoProfile.seoTitle,
+            seoDescription: found.seoDescription || seoProfile.seoDescription,
+            h1: found.h1 || seoProfile.h1,
+            intro: found.intro || seoProfile.intro,
+            buyingGuide:
+              Array.isArray(found.buyingGuide) && found.buyingGuide.length > 0
+                ? found.buyingGuide
+                : seoProfile.buyingGuide,
+            applications:
+              Array.isArray(found.applications) && found.applications.length > 0
+                ? found.applications
+                : seoProfile.applications,
+            keySpecs:
+              found.keySpecs && Object.keys(found.keySpecs).length > 0
+                ? found.keySpecs
+                : seoProfile.keySpecs,
+            faqs:
+              Array.isArray(found.faqs) && found.faqs.length > 0
+                ? found.faqs
+                : seoProfile.faqs,
             sortOrder: def.sortOrder,
             status: 'active',
           },
@@ -161,6 +187,15 @@ export async function ensureCoreCategories(): Promise<Map<string, any>> {
         slug: def.slug,
         description: def.description,
         imageUrl: def.imageUrl,
+        imageAltText: `${seoProfile.h1} supplied by Bala Enterprise, Bhavnagar`,
+        seoTitle: seoProfile.seoTitle,
+        seoDescription: seoProfile.seoDescription,
+        h1: seoProfile.h1,
+        intro: seoProfile.intro,
+        buyingGuide: seoProfile.buyingGuide,
+        applications: seoProfile.applications,
+        keySpecs: seoProfile.keySpecs,
+        faqs: seoProfile.faqs,
         sortOrder: def.sortOrder,
         status: 'active',
       });
@@ -544,6 +579,19 @@ export async function upsertTradeIndiaProduct(
   }
 
   const existing = await findExistingProductForSync(normalized);
+  const enriched = buildProductSeoEnrichment({
+    name: normalized.name,
+    slug: normalized.slug,
+    modelNumber: normalized.modelNumber,
+    capacity: normalized.capacity,
+    capacityUnit: normalized.capacityUnit,
+    specifications: normalized.specifications,
+    priceMin: normalized.priceMin,
+    priceDisplay: normalized.priceDisplay,
+    shortDescription: normalized.shortDescription,
+    fullDescription: normalized.fullDescription,
+    category: { name: targetCategory.name, slug: targetCategory.slug },
+  });
 
   if (!existing) {
     const created = await Product.create({
@@ -556,10 +604,22 @@ export async function upsertTradeIndiaProduct(
       priceMin: normalized.priceMin,
       priceDisplay: normalized.priceDisplay,
       shortDescription: normalized.shortDescription,
-      fullDescription: normalized.fullDescription,
-      specifications: normalized.specifications,
-      seoTitle: normalized.seoTitle,
-      seoDescription: normalized.seoDescription,
+      fullDescription: enriched.overviewParagraphs.join('\n\n'),
+      specifications: enriched.sanitizedSpecs,
+      seoTitle: enriched.seoTitle,
+      seoDescription: enriched.seoDescription,
+      h1: enriched.h1,
+      shortIntro: enriched.shortIntro,
+      applications: enriched.applications,
+      faqs: enriched.faqs,
+      brand: 'Bala Enterprise',
+      minOrderQuantity: enriched.minOrderQuantity,
+      powerSource: enriched.powerSource,
+      usageApplication: enriched.usageApplication,
+      packagingType: enriched.packagingType,
+      supplyAbility: enriched.sanitizedSpecs['Supply Ability'],
+      originCountry:
+        enriched.sanitizedSpecs['Country of Origin'] || enriched.sanitizedSpecs['Place of Origin'],
       featured: false,
       status: 'active',
     });
@@ -569,7 +629,8 @@ export async function upsertTradeIndiaProduct(
         normalized.images.map((url, idx) => ({
           product: created._id,
           url,
-          altText: `${normalized.name}${normalized.capacity ? ` ${normalized.capacity}` : ''}`,
+          altText: `${enriched.h1} - ${idx === 0 ? 'Main View' : `View ${idx + 1}`} | Bala Enterprise Bhavnagar`,
+          caption: `${enriched.h1} (${enriched.powerSource}) supplied by Bala Enterprise, Bhavnagar`,
           imageType: idx === 0 ? 'main' : 'detail',
           isPrimary: idx === 0,
           sortOrder: idx + 1,
@@ -619,17 +680,43 @@ export async function upsertTradeIndiaProduct(
     existing.priceDisplay = normalized.priceDisplay;
   }
 
-  // Replace description only when missing or containing encoding mojibake
+  // Replace description only when missing, generic boilerplate, or containing encoding mojibake
   if (!existing.shortDescription || /aEUR|â€”|â€“/.test(existing.shortDescription)) {
     existing.shortDescription = normalized.shortDescription;
   }
-  if (!existing.fullDescription || /aEUR|â€”|â€“/.test(existing.fullDescription)) {
-    existing.fullDescription = normalized.fullDescription;
+  const hasGenericFull =
+    !existing.fullDescription ||
+    existing.fullDescription.length < 180 ||
+    /aEUR|â€”|â€“|manufactured by Bala Enterprise\.\s*(?:Features high durability|Heavy-duty build quality)/i.test(
+      existing.fullDescription
+    );
+  if (hasGenericFull) {
+    existing.fullDescription = enriched.overviewParagraphs.join('\n\n');
   }
 
-  // Fill SEO defaults only when empty so curated SEO copy is never overwritten
-  if (!existing.seoTitle) existing.seoTitle = normalized.seoTitle;
-  if (!existing.seoDescription) existing.seoDescription = normalized.seoDescription;
+  // Fill SEO & IndiaMART trade fields only when empty so curated edits are preserved
+  if (!existing.seoTitle) existing.seoTitle = enriched.seoTitle;
+  if (!existing.seoDescription) existing.seoDescription = enriched.seoDescription;
+  if (!existing.h1) existing.h1 = enriched.h1;
+  if (!existing.shortIntro) existing.shortIntro = enriched.shortIntro;
+  if (!existing.applications?.length) existing.applications = enriched.applications;
+  if (!existing.faqs?.length) existing.faqs = enriched.faqs;
+  if (!existing.brand) existing.brand = 'Bala Enterprise';
+  if (!existing.minOrderQuantity) existing.minOrderQuantity = enriched.minOrderQuantity;
+  if (!existing.powerSource) existing.powerSource = enriched.powerSource;
+  if (!existing.usageApplication) existing.usageApplication = enriched.usageApplication;
+  if (!existing.packagingType) existing.packagingType = enriched.packagingType;
+  if (!existing.supplyAbility && existing.specifications['Supply Ability']) {
+    existing.supplyAbility = String(existing.specifications['Supply Ability']);
+  }
+  if (
+    !existing.originCountry &&
+    (existing.specifications['Country of Origin'] || existing.specifications['Place of Origin'])
+  ) {
+    existing.originCountry = String(
+      existing.specifications['Country of Origin'] || existing.specifications['Place of Origin']
+    );
+  }
 
   // Repair category if currently unassigned
   if (!existing.category) {

@@ -10,6 +10,9 @@ export interface ICategory extends Document {
   seoDescription?: string;
   h1?: string;
   intro?: string;
+  buyingGuide?: string[];
+  applications?: string[];
+  keySpecs?: Record<string, string>;
   faqs?: { question: string; answer: string }[];
   sortOrder?: number;
   status: 'active' | 'inactive';
@@ -28,6 +31,9 @@ const CategorySchema = new Schema<ICategory>(
     seoDescription: { type: String, trim: true, maxlength: 170 },
     h1: { type: String, trim: true, maxlength: 180 },
     intro: { type: String, trim: true, maxlength: 2000 },
+    buyingGuide: [{ type: String, trim: true }],
+    applications: [{ type: String, trim: true }],
+    keySpecs: { type: Schema.Types.Mixed },
     faqs: [{ question: { type: String, trim: true }, answer: { type: String, trim: true } }],
     sortOrder: { type: Number, default: 0 },
     status: { type: String, enum: ['active', 'inactive'], default: 'active' },

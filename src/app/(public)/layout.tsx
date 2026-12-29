@@ -1,6 +1,5 @@
 import Header from '@/components/public/Header';
 import Footer from '@/components/public/Footer';
-import StickyMobileCTA from '@/components/public/StickyMobileCTA';
 import { getPublicLayoutData } from '@/lib/site-data.server';
 import { Toaster } from 'react-hot-toast';
 
@@ -12,13 +11,12 @@ export default async function PublicLayout({
   const { siteInfo, categories } = await getPublicLayoutData();
 
   return (
-    <div className="min-h-screen flex flex-col pb-16 md:pb-0">
+    <div className="min-h-screen flex flex-col">
       <Header initialSiteInfo={siteInfo} initialCategories={categories} />
       <div className="flex-1 flex flex-col">
         {children}
       </div>
       <Footer initialSiteInfo={siteInfo} />
-      <StickyMobileCTA initialSiteInfo={siteInfo} />
       <Toaster 
         position="top-center" 
         toastOptions={{

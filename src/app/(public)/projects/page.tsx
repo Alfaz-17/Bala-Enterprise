@@ -58,22 +58,22 @@ export default async function FactoryTourPage() {
           }} 
         />
 
-        <div className="absolute top-0 right-0 h-full w-[38%] sm:w-[45%] lg:w-[50%] bg-[#1A1A18] origin-top-right transform skew-x-[-12deg] sm:skew-x-[-15deg] translate-x-[8%] sm:translate-x-[10%] z-0 overflow-hidden border-l border-white/10">
-          <div className="absolute inset-0 transform skew-x-[12deg] sm:skew-x-[15deg] -translate-x-[8%] sm:-translate-x-[10%] w-[130%] h-full">
+        <div className="absolute top-0 right-0 h-full w-full sm:w-[45%] lg:w-[50%] bg-[#1A1A18] sm:origin-top-right sm:transform sm:skew-x-[-15deg] sm:translate-x-[10%] z-0 overflow-hidden sm:border-l sm:border-white/10">
+          <div className="absolute inset-0 sm:transform sm:skew-x-[15deg] sm:-translate-x-[10%] w-full sm:w-[130%] h-full">
             <Image
               src="/Images_Factory/factory_hangar_refined.png"
               alt="Bala Enterprise Factory"
               fill
               priority
-              className="object-cover object-center opacity-50 sm:opacity-60 hover:scale-105 transition-transform duration-700"
+              className="object-cover object-center opacity-25 sm:opacity-60 hover:scale-105 transition-transform duration-700"
             />
-            <div className="absolute inset-0 bg-[#D85A30]/30 mix-blend-multiply" />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#1A1A18] via-[#1A1A18]/40 to-transparent" />
+            <div className="absolute inset-0 bg-[#D85A30]/25 mix-blend-multiply" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#1A1A18] via-[#1A1A18]/75 sm:via-[#1A1A18]/40 to-transparent" />
           </div>
         </div>
         
         <div className="section-container relative z-10 w-full">
-          <div className="max-w-[65%] sm:max-w-[55%] lg:max-w-[60%] space-y-2 sm:space-y-3">
+          <div className="max-w-full sm:max-w-[58%] lg:max-w-[60%] space-y-2 sm:space-y-3">
             <p className="label-tech text-[#D85A30] block">
               Bhavnagar GIDC Plant Unit
             </p>

@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import mongoose from 'mongoose';
 import { connectToDatabase } from '@/lib/mongoose';
 import { Category } from '@/models/Category';
@@ -73,6 +74,14 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 
     if (!category) {
       return notFoundError('Category not found');
+    }
+
+    try {
+      revalidatePath('/');
+      revalidatePath('/products');
+      revalidatePath(`/products/category/${category.slug}`);
+    } catch (revalError) {
+      console.error('Revalidation error after category update:', revalError);
     }
 
     return successResponse(category);

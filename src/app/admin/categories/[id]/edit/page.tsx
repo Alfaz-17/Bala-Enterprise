@@ -19,6 +19,8 @@ export default function EditCategoryPage() {
   const [seoDescription, setSeoDescription] = useState('');
   const [h1, setH1] = useState('');
   const [intro, setIntro] = useState('');
+  const [buyingGuideText, setBuyingGuideText] = useState('');
+  const [applicationsText, setApplicationsText] = useState('');
   const [faqsText, setFaqsText] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -43,6 +45,8 @@ export default function EditCategoryPage() {
           setSeoDescription(category.seoDescription || '');
           setH1(category.h1 || '');
           setIntro(category.intro || '');
+          setBuyingGuideText(Array.isArray(category.buyingGuide) ? category.buyingGuide.join('\n') : '');
+          setApplicationsText(Array.isArray(category.applications) ? category.applications.join('\n') : '');
           setFaqsText(Array.isArray(category.faqs) ? category.faqs.map((faq: { question: string; answer: string }) => `${faq.question} | ${faq.answer}`).join('\n') : '');
           setImageUrl(category.imageUrl || '');
           setSortOrder(category.sortOrder || 0);
@@ -78,6 +82,8 @@ export default function EditCategoryPage() {
         seoDescription,
         h1,
         intro,
+        buyingGuide: buyingGuideText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean),
+        applications: applicationsText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean),
         faqs: faqsText.split(/\r?\n/).flatMap((line) => {
           const divider = line.indexOf('|');
           if (divider < 1) return [];
@@ -170,6 +176,8 @@ export default function EditCategoryPage() {
           <div><label htmlFor="seoDescription" className="block text-sm font-medium text-foreground mb-1">SEO description ({seoDescription.length}/170)</label><textarea id="seoDescription" value={seoDescription} onChange={(e) => setSeoDescription(e.target.value)} maxLength={170} rows={3} className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
           <div><label htmlFor="h1" className="block text-sm font-medium text-foreground mb-1">Page heading (H1)</label><input id="h1" value={h1} onChange={(e) => setH1(e.target.value)} maxLength={180} className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
           <div><label htmlFor="intro" className="block text-sm font-medium text-foreground mb-1">Category introduction</label><textarea id="intro" value={intro} onChange={(e) => setIntro(e.target.value)} maxLength={2000} rows={5} className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
+          <div><label htmlFor="buyingGuide" className="block text-sm font-medium text-foreground mb-1">Buying guide tips (one per line)</label><textarea id="buyingGuide" value={buyingGuideText} onChange={(e) => setBuyingGuideText(e.target.value)} rows={4} className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
+          <div><label htmlFor="applications" className="block text-sm font-medium text-foreground mb-1">Industrial applications (one per line)</label><textarea id="applications" value={applicationsText} onChange={(e) => setApplicationsText(e.target.value)} rows={4} className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
           <div><label htmlFor="faqs" className="block text-sm font-medium text-foreground mb-1">Category FAQs (one per line: question | answer)</label><textarea id="faqs" value={faqsText} onChange={(e) => setFaqsText(e.target.value)} rows={4} className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
         </section>
 
