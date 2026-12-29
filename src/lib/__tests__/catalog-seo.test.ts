@@ -1,6 +1,7 @@
 import {
   CATEGORY_SEO_PROFILES,
   buildProductSeoEnrichment,
+  extractYouTubeEmbedUrl,
   getCategorySeoProfile,
 } from '../catalog-seo';
 import { buildPageSeoTitle, buildSafeCategorySeoDescription, buildSafeProductSeoDescription } from '../seo';
@@ -77,7 +78,7 @@ describe('catalog-seo helpers', () => {
       expect(enriched.powerSource).toBe('415V - 440V Three Phase Electric');
     });
 
-    it('sanitizes corrupted TradeIndia specs and populates structured IndiaMART trade attributes', () => {
+    it('sanitizes corrupted TradeIndia specs, deduplicates commercial keys, and builds streamlined trade attributes', () => {
       const enriched = buildProductSeoEnrichment({
         name: 'K.C.D Winch',
         slug: 'k-c-d-winch-10214455',
@@ -88,6 +89,8 @@ describe('catalog-seo helpers', () => {
           'Capacity:': '300 kg aEUR"" 1000 kg Kg',
           'Power Source': '220V Single Phase',
           'Minimum Order Quantity': '2 Units',
+          'Wire Rope Diameter': '8 mm',
+          'Lifting Speed': '14 m/min',
           'Packaging Details': 'Wooden Export Crate',
           'Empty Row': 'N/A',
         },
@@ -99,31 +102,93 @@ describe('catalog-seo helpers', () => {
         Capacity: '300 kg - 1000 kg',
         'Power Source': '220V Single Phase',
         'Minimum Order Quantity': '2 Units',
+        'Wire Rope Diameter': '8 mm',
+        'Lifting Speed': '14 m/min',
         'Packaging Details': 'Wooden Export Crate',
       });
+
+      expect(enriched.technicalSpecs).toEqual([
+        ['Wire Rope Diameter', '8 mm'],
+        ['Lifting Speed', '14 m/min'],
+      ]);
 
       const attrMap = Object.fromEntries(
         enriched.indiaMartAttributes.map((item) => [item.label, item.value])
       );
       expect(attrMap['Rated Capacity']).toBe('300 kg - 1000 kg');
-      expect(attrMap['Power Source / Operation']).toBe('220V Single Phase');
-      expect(attrMap['Minimum Order Quantity']).toBe('2 Units');
-      expect(attrMap['Packaging Type']).toBe('Wooden Export Crate');
-      expect(attrMap['Business Role']).toBe('Manufacturer & Supplier');
+      expect(attrMap['Power / Drive']).toBe('220V Single Phase');
+      expect(attrMap['Minimum Order Qty']).toBe('2 Units');
+      expect(attrMap['Dispatch & Billing']).toBe('Bhavnagar GIDC, Gujarat · 18% GST Invoice');
+      expect(attrMap['Packaging Type']).toBeUndefined();
+      expect(attrMap['Business Role']).toBeUndefined();
     });
 
-    it('replaces generic boilerplate fullDescription with multi-paragraph engineering content', () => {
+    it('generates primaryKeyword, supportingKeywords, AEO answer, and strips wire-rope noise on chain hoists', () => {
       const enriched = buildProductSeoEnrichment({
         name: 'HHBB Electric Chain Hoist 1TON',
         slug: 'hhbb-electric-chain-hoist-1ton-12524855',
         capacity: '1 Ton',
+        priceDisplay: '₹ 77,500',
+        specifications: {
+          Speed: '6.6 m/min',
+          'Drum Capacity': 'Standard (Single or Double Fall Depending on Model)',
+          'Supporting Load': 'Up to 1 Ton',
+          'Wire Rope Diameter': '7.1 mm (For Chain: Heavy-Duty Alloy Steel)',
+          'Working Load': '1000 kg',
+          'Supply Ability': '10 Per Month',
+          'Delivery Time': '7 Days',
+        },
         fullDescription:
           'HHBB Electric Chain Hoist 1TON manufactured by Bala Enterprise. Heavy-duty build quality, safety mechanisms, and smooth performance under industrial operating conditions.',
         category: { name: 'Chain Block', slug: 'chain-block' },
       });
 
+      expect(enriched.primaryKeyword).toBe('hhbb electric chain hoist 1ton');
+      expect(enriched.supportingKeywords.length).toBeGreaterThanOrEqual(4);
+      expect(enriched.aeoAnswer).toContain('Bhavnagar');
+      expect(enriched.aeoAnswer).toContain('GST');
+      expect(enriched.technicalSpecs).toEqual([
+        ['Speed', '6.6 m/min'],
+        ['Working Load', '1000 kg'],
+      ]);
       expect(enriched.overviewParagraphs.length).toBe(3);
       expect(enriched.overviewParagraphs[0]).toContain('415V - 440V Three Phase Electric');
+    });
+
+    it('preserves custom primaryKeyword, supportingKeywords, and aeoAnswer overrides when provided', () => {
+      const enriched = buildProductSeoEnrichment({
+        name: 'PA500 Mini Electric Hoist',
+        slug: 'pa500-mini-electric-hoist',
+        primaryKeyword: 'pa500 500kg mini hoist gujarat',
+        supportingKeywords: ['pa500 electric hoist price', 'single phase mini hoist 500kg'],
+        aeoAnswer:
+          'PA500 500kg Mini Electric Hoist operates on 220V single-phase supply and is stocked at Bala Enterprise Bhavnagar with 18% GST billing and pan-India dispatch.',
+        category: { name: 'Wire Rope Hoist', slug: 'wire-rope-hoist' },
+      });
+
+      expect(enriched.primaryKeyword).toBe('pa500 500kg mini hoist gujarat');
+      expect(enriched.supportingKeywords).toEqual([
+        'pa500 electric hoist price',
+        'single phase mini hoist 500kg',
+      ]);
+      expect(enriched.aeoAnswer).toContain('PA500 500kg Mini Electric Hoist');
+    });
+  });
+
+  describe('extractYouTubeEmbedUrl', () => {
+    it('extracts embed URLs and thumbnails for watch, short, and youtu.be links', () => {
+      expect(extractYouTubeEmbedUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ')).toEqual({
+        videoId: 'dQw4w9WgXcQ',
+        embedUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+        thumbnailUrl: 'https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
+      });
+      expect(extractYouTubeEmbedUrl('https://youtu.be/dQw4w9WgXcQ')?.embedUrl).toBe(
+        'https://www.youtube.com/embed/dQw4w9WgXcQ'
+      );
+      expect(extractYouTubeEmbedUrl('https://www.youtube.com/shorts/dQw4w9WgXcQ')?.videoId).toBe(
+        'dQw4w9WgXcQ'
+      );
+      expect(extractYouTubeEmbedUrl('not-a-youtube-url')).toBeNull();
     });
   });
 });

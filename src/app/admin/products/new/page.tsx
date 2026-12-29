@@ -50,28 +50,25 @@ export default function NewProductPage() {
   const [modelNumber, setModelNumber] = useState('');
   const [capacity, setCapacity] = useState('');
   const [capacityUnit, setCapacityUnit] = useState('');
-  const [span, setSpan] = useState('');
   const [specificationsText, setSpecificationsText] = useState('');
   const [priceDisplay, setPriceDisplay] = useState('');
-  const [shortDescription, setShortDescription] = useState('');
   const [fullDescription, setFullDescription] = useState('');
+  const [primaryKeyword, setPrimaryKeyword] = useState('');
+  const [supportingKeywordsText, setSupportingKeywordsText] = useState('');
   const [seoTitle, setSeoTitle] = useState('');
   const [seoDescription, setSeoDescription] = useState('');
   const [h1, setH1] = useState('');
+  const [aeoAnswer, setAeoAnswer] = useState('');
   const [shortIntro, setShortIntro] = useState('');
+  const [videoUrl, setVideoUrl] = useState('');
   const [applicationsText, setApplicationsText] = useState('');
   const [faqsText, setFaqsText] = useState('');
-  const [brand, setBrand] = useState('');
-  const [manufacturerType, setManufacturerType] = useState<'manufactured' | 'supplied' | ''>('');
   const [availabilityStatus, setAvailabilityStatus] = useState<'made_to_order' | 'on_request' | 'in_stock' | 'out_of_stock'>('on_request');
   const [leadTimeDays, setLeadTimeDays] = useState('');
   const [warrantyMonths, setWarrantyMonths] = useState('');
   const [minOrderQuantity, setMinOrderQuantity] = useState('');
   const [powerSource, setPowerSource] = useState('');
   const [usageApplication, setUsageApplication] = useState('');
-  const [packagingType, setPackagingType] = useState('');
-  const [originCountry, setOriginCountry] = useState('');
-  const [supplyAbility, setSupplyAbility] = useState('');
   const [featured, setFeatured] = useState(false);
   const [status, setStatus] = useState<'active' | 'inactive'>('active');
   const [images, setImages] = useState<string[]>([]);
@@ -138,6 +135,12 @@ export default function NewProductPage() {
       });
       await Promise.all(uploadPromises);
 
+      const supportingKeywords = supportingKeywordsText
+        .split(/[\r\n,]+/)
+        .map((item) => item.trim().slice(0, 120))
+        .filter(Boolean)
+        .slice(0, 20);
+
       const body = {
         name,
         slug,
@@ -145,28 +148,26 @@ export default function NewProductPage() {
         modelNumber: modelNumber || undefined,
         capacity: capacity || undefined,
         capacityUnit: capacityUnit || undefined,
-        span: span || undefined,
         specifications: parseSpecLines(specificationsText),
         priceDisplay: priceDisplay || undefined,
-        shortDescription: shortDescription || undefined,
+        shortDescription: shortIntro ? shortIntro.trim().slice(0, 240) : undefined,
         fullDescription: fullDescription || undefined,
+        primaryKeyword: primaryKeyword || undefined,
+        supportingKeywords,
         seoTitle: seoTitle || undefined,
         seoDescription: seoDescription || undefined,
         h1: h1 || undefined,
+        aeoAnswer: aeoAnswer || undefined,
         shortIntro: shortIntro || undefined,
+        videoUrl: videoUrl || undefined,
         applications: applicationsText.split(/\r?\n/).map((item) => item.trim()).filter(Boolean),
         faqs: parseFaqLines(faqsText),
-        brand: brand || undefined,
-        manufacturerType: manufacturerType || undefined,
         availabilityStatus,
         leadTimeDays: leadTimeDays ? Number(leadTimeDays) : undefined,
         warrantyMonths: warrantyMonths ? Number(warrantyMonths) : undefined,
         minOrderQuantity: minOrderQuantity || undefined,
         powerSource: powerSource || undefined,
         usageApplication: usageApplication || undefined,
-        packagingType: packagingType || undefined,
-        originCountry: originCountry || undefined,
-        supplyAbility: supplyAbility || undefined,
         relatedProductIds,
         featured,
         status,
@@ -303,11 +304,13 @@ export default function NewProductPage() {
       // Apply AI suggestions
       if (data.name) setName(data.name);
       if (data.slug) setSlug(data.slug);
-      if (data.shortDescription) setShortDescription(data.shortDescription);
+      if (data.shortDescription && !shortIntro) setShortIntro(data.shortDescription);
       if (data.fullDescription) setFullDescription(data.fullDescription);
       if (data.capacity) setCapacity(data.capacity);
       if (data.modelNumber) setModelNumber(data.modelNumber);
-      if (data.span) setSpan(data.span);
+      if (data.span) {
+        setSpecificationsText((prev) => (prev.trim() ? `${prev}\nSpan | ${data.span}` : `Span | ${data.span}`));
+      }
 
       // Try to match the AI-suggested category
       if (data.categoryName) {
@@ -375,18 +378,23 @@ export default function NewProductPage() {
       if (data.capacity) setCapacity(data.capacity);
       if (data.capacityUnit) setCapacityUnit(data.capacityUnit);
       if (data.priceDisplay) setPriceDisplay(data.priceDisplay);
-      if (data.shortDescription) setShortDescription(data.shortDescription);
       if (data.fullDescription) setFullDescription(data.fullDescription);
+      if (data.primaryKeyword) setPrimaryKeyword(data.primaryKeyword);
+      if (Array.isArray(data.supportingKeywords) && data.supportingKeywords.length > 0) {
+        setSupportingKeywordsText(data.supportingKeywords.join(', '));
+      }
       if (data.seoTitle) setSeoTitle(data.seoTitle);
       if (data.seoDescription) setSeoDescription(data.seoDescription);
       if (data.h1) setH1(data.h1);
-      if (data.shortIntro) setShortIntro(data.shortIntro);
+      if (data.aeoAnswer) setAeoAnswer(data.aeoAnswer);
+      if (data.shortIntro) {
+        setShortIntro(data.shortIntro);
+      } else if (data.shortDescription) {
+        setShortIntro(data.shortDescription);
+      }
       if (data.minOrderQuantity) setMinOrderQuantity(data.minOrderQuantity);
       if (data.powerSource) setPowerSource(data.powerSource);
       if (data.usageApplication) setUsageApplication(data.usageApplication);
-      if (data.packagingType) setPackagingType(data.packagingType);
-      if (data.originCountry) setOriginCountry(data.originCountry);
-      if (data.supplyAbility) setSupplyAbility(data.supplyAbility);
       if (Array.isArray(data.applications) && data.applications.length > 0) {
         setApplicationsText(data.applications.join('\n'));
       }
@@ -634,7 +642,7 @@ export default function NewProductPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div>
               <label htmlFor="capacity" className="block text-sm font-medium text-foreground mb-1">
                 Capacity
@@ -654,19 +662,6 @@ export default function NewProductPage() {
             </div>
 
             <div>
-              <label htmlFor="span" className="block text-sm font-medium text-foreground mb-1">
-                Span
-              </label>
-              <input
-                id="span"
-                value={span}
-                onChange={(e) => setSpan(e.target.value)}
-                placeholder="e.g. 10m to 40m"
-                className="w-full px-3 py-2 border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-            </div>
-
-            <div>
               <label htmlFor="priceDisplay" className="block text-sm font-medium text-foreground mb-1">
                 Price Display Text
               </label>
@@ -678,19 +673,6 @@ export default function NewProductPage() {
                 className="w-full px-3 py-2 border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
-          </div>
-
-          <div>
-            <label htmlFor="shortDescription" className="block text-sm font-medium text-foreground mb-1">
-              Short Description
-            </label>
-            <input
-              id="shortDescription"
-              value={shortDescription}
-              onChange={(e) => setShortDescription(e.target.value)}
-              maxLength={500}
-              className="w-full px-3 py-2 border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-            />
           </div>
 
           <div>
@@ -713,15 +695,29 @@ export default function NewProductPage() {
 
           <section className="space-y-5 border border-border bg-muted/20 p-5">
             <div>
-              <h2 className="font-semibold text-foreground">Product SEO and buyer details</h2>
-              <p className="mt-1 text-xs text-muted-foreground">Use accurate product terms and verified specifications. Leave fields blank to use safe page defaults.</p>
+              <h2 className="font-semibold text-foreground">Product SEO, AEO &amp; GEO optimization</h2>
+              <p className="mt-1 text-xs text-muted-foreground">Target high-intent search queries, Google AI Overviews, and buyer answers. Leave fields blank to use automatic catalog defaults.</p>
+            </div>
+            <div className="grid gap-5 md:grid-cols-2">
+              <div>
+                <label htmlFor="primaryKeyword" className="block text-sm font-medium text-foreground mb-1">Primary SEO keyword</label>
+                <input id="primaryKeyword" value={primaryKeyword} onChange={(e) => setPrimaryKeyword(e.target.value)} maxLength={120} placeholder="e.g. 1 ton hhbb electric chain hoist" className="w-full px-3 py-2 border border-input bg-background text-foreground" />
+              </div>
+              <div>
+                <label htmlFor="videoUrl" className="block text-sm font-medium text-foreground mb-1">YouTube demo / inspection video URL</label>
+                <input id="videoUrl" type="url" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} maxLength={300} placeholder="https://www.youtube.com/watch?v=..." className="w-full px-3 py-2 border border-input bg-background text-foreground" />
+              </div>
             </div>
             <div>
-              <label htmlFor="seoTitle" className="block text-sm font-medium text-foreground mb-1">SEO title ({seoTitle.length}/70)</label>
+              <label htmlFor="supportingKeywords" className="block text-sm font-medium text-foreground mb-1">Supporting &amp; long-tail keywords (comma or newline separated)</label>
+              <textarea id="supportingKeywords" value={supportingKeywordsText} onChange={(e) => setSupportingKeywordsText(e.target.value)} rows={2} placeholder="hhbb 1 ton chain hoist price, electric chain hoist supplier bhavnagar, 1 ton hoist 415v india" className="w-full px-3 py-2 border border-input bg-background text-foreground" />
+            </div>
+            <div>
+              <label htmlFor="seoTitle" className="block text-sm font-medium text-foreground mb-1">SEO title core ({seoTitle.length}/42 recommended · {seoTitle.length ? seoTitle.length + 18 : 0}/60 full tag)</label>
               <input id="seoTitle" value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} maxLength={70} className="w-full px-3 py-2 border border-input bg-background text-foreground" />
             </div>
             <div>
-              <label htmlFor="seoDescription" className="block text-sm font-medium text-foreground mb-1">SEO description ({seoDescription.length}/170)</label>
+              <label htmlFor="seoDescription" className="block text-sm font-medium text-foreground mb-1">SEO meta description ({seoDescription.length}/155 chars · Target 120–155)</label>
               <textarea id="seoDescription" value={seoDescription} onChange={(e) => setSeoDescription(e.target.value)} maxLength={170} rows={3} className="w-full px-3 py-2 border border-input bg-background text-foreground" />
             </div>
             <div>
@@ -729,20 +725,12 @@ export default function NewProductPage() {
               <input id="h1" value={h1} onChange={(e) => setH1(e.target.value)} maxLength={180} className="w-full px-3 py-2 border border-input bg-background text-foreground" />
             </div>
             <div>
-              <label htmlFor="shortIntro" className="block text-sm font-medium text-foreground mb-1">Short introduction</label>
-              <textarea id="shortIntro" value={shortIntro} onChange={(e) => setShortIntro(e.target.value)} maxLength={1000} rows={3} className="w-full px-3 py-2 border border-input bg-background text-foreground" />
+              <label htmlFor="aeoAnswer" className="block text-sm font-medium text-foreground mb-1">AEO quick answer for Google snippets &amp; AI search ({aeoAnswer.trim() ? aeoAnswer.trim().split(/\s+/).length : 0} words · Target 40–60 words)</label>
+              <textarea id="aeoAnswer" value={aeoAnswer} onChange={(e) => setAeoAnswer(e.target.value)} maxLength={500} rows={3} placeholder="Direct 1-paragraph summary with capacity, price/MOQ, Bhavnagar dispatch, and GST billing." className="w-full px-3 py-2 border border-input bg-background text-foreground" />
             </div>
-            <div className="grid gap-5 md:grid-cols-2">
-              <div>
-                <label htmlFor="manufacturerType" className="block text-sm font-medium text-foreground mb-1">Business role</label>
-                <select id="manufacturerType" value={manufacturerType} onChange={(e) => setManufacturerType(e.target.value as 'manufactured' | 'supplied' | '')} className="w-full px-3 py-2 border border-input bg-background text-foreground">
-                  <option value="">Not specified</option><option value="manufactured">Manufactured by Bala Enterprise</option><option value="supplied">Supplied by Bala Enterprise</option>
-                </select>
-              </div>
-              <div>
-                <label htmlFor="brand" className="block text-sm font-medium text-foreground mb-1">Brand (only if verified)</label>
-                <input id="brand" value={brand} onChange={(e) => setBrand(e.target.value)} maxLength={100} className="w-full px-3 py-2 border border-input bg-background text-foreground" />
-              </div>
+            <div>
+              <label htmlFor="shortIntro" className="block text-sm font-medium text-foreground mb-1">Hero product introduction</label>
+              <textarea id="shortIntro" value={shortIntro} onChange={(e) => setShortIntro(e.target.value)} maxLength={1000} rows={3} className="w-full px-3 py-2 border border-input bg-background text-foreground" />
             </div>
             <div className="grid gap-5 md:grid-cols-3">
               <div>
@@ -757,12 +745,7 @@ export default function NewProductPage() {
             <div className="grid gap-5 md:grid-cols-3">
               <div><label htmlFor="minOrderQuantity" className="block text-sm font-medium text-foreground mb-1">Min Order Qty (MOQ)</label><input id="minOrderQuantity" value={minOrderQuantity} onChange={(e) => setMinOrderQuantity(e.target.value)} maxLength={80} placeholder="e.g. 1 Unit" className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
               <div><label htmlFor="powerSource" className="block text-sm font-medium text-foreground mb-1">Power Source / Drive</label><input id="powerSource" value={powerSource} onChange={(e) => setPowerSource(e.target.value)} maxLength={100} placeholder="e.g. 415V Three Phase" className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
-              <div><label htmlFor="originCountry" className="block text-sm font-medium text-foreground mb-1">Country of Origin</label><input id="originCountry" value={originCountry} onChange={(e) => setOriginCountry(e.target.value)} maxLength={80} placeholder="e.g. India" className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
-            </div>
-            <div className="grid gap-5 md:grid-cols-3">
               <div><label htmlFor="usageApplication" className="block text-sm font-medium text-foreground mb-1">Usage / Application</label><input id="usageApplication" value={usageApplication} onChange={(e) => setUsageApplication(e.target.value)} maxLength={250} placeholder="e.g. Overhead Factory Lifting" className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
-              <div><label htmlFor="packagingType" className="block text-sm font-medium text-foreground mb-1">Packaging Type</label><input id="packagingType" value={packagingType} onChange={(e) => setPackagingType(e.target.value)} maxLength={150} placeholder="e.g. Wooden Crate Packing" className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
-              <div><label htmlFor="supplyAbility" className="block text-sm font-medium text-foreground mb-1">Supply Ability</label><input id="supplyAbility" value={supplyAbility} onChange={(e) => setSupplyAbility(e.target.value)} maxLength={120} placeholder="e.g. 10 Units Per Month" className="w-full px-3 py-2 border border-input bg-background text-foreground" /></div>
             </div>
             <div>
               <label htmlFor="applications" className="block text-sm font-medium text-foreground mb-1">Applications (one per line)</label>
@@ -836,7 +819,7 @@ export default function NewProductPage() {
           name={name}
           images={images}
           capacity={capacity}
-          shortDescription={shortDescription}
+          shortDescription={shortIntro}
           featured={featured}
           status={status}
           categoryName={selectedCategoryName}

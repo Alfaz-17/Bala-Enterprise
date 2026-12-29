@@ -42,6 +42,7 @@ try {
   const duplicateTitles = duplicateValues('seoTitle', (product) => product.name);
   const duplicateDescriptions = duplicateValues('seoDescription', (product) => product.shortDescription || '');
   const duplicateH1s = duplicateValues('h1', (product) => product.name);
+  const duplicatePrimaryKeywords = duplicateValues('primaryKeyword', () => '');
 
   // Check malformed slugs (spaces, uppercase, trailing hyphens, line breaks)
   const malformedSlugs = products
@@ -107,6 +108,9 @@ try {
       missing.push(`SEO description length (${seoDescription.length}; target 120-155)`);
     }
     if (!(product.h1 || product.name)?.trim()) missing.push('H1');
+    if (!product.primaryKeyword?.trim()) missing.push('primaryKeyword');
+    if (!product.supportingKeywords?.length) missing.push('supportingKeywords');
+    if (!product.aeoAnswer?.trim()) missing.push('aeoAnswer');
     if (!product.shortIntro?.trim()) missing.push('intro');
     if (!product.specifications || !Object.keys(product.specifications).length) missing.push('specifications');
     if (images.length === 0) missing.push('NO IMAGES');
@@ -125,7 +129,7 @@ try {
     console.log(`- [Product] ${product.name} (${product.slug}): ${missing.join(', ')}`);
   }
   console.log(
-    `Duplicates -> slugs: ${duplicateSlugs.length}, titles: ${duplicateTitles.length}, descriptions: ${duplicateDescriptions.length}, H1s: ${duplicateH1s.length}`
+    `Duplicates -> slugs: ${duplicateSlugs.length}, titles: ${duplicateTitles.length}, descriptions: ${duplicateDescriptions.length}, H1s: ${duplicateH1s.length}, primaryKeywords: ${duplicatePrimaryKeywords.length}`
   );
   console.log(
     `Technical hygiene -> malformed slugs: ${malformedSlugs.length}, broken redirects: ${brokenRedirects.length}, orphan products: ${orphanProducts.length}, empty categories: ${emptyCategories.length}, broken related IDs: ${brokenRelatedLinks.length}`
@@ -134,6 +138,7 @@ try {
     ['titles', duplicateTitles],
     ['descriptions', duplicateDescriptions],
     ['H1s', duplicateH1s],
+    ['primaryKeywords', duplicatePrimaryKeywords],
     ['slugs', duplicateSlugs],
   ]) {
     for (const slugs of groups) console.log(`  duplicate ${label}: ${slugs.join(', ')}`);

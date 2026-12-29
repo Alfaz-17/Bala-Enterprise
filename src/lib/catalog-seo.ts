@@ -44,10 +44,14 @@ export interface ProductLikeInput {
   fullDescription?: string;
   seoTitle?: string;
   seoDescription?: string;
+  primaryKeyword?: string;
+  supportingKeywords?: string[];
   h1?: string;
+  aeoAnswer?: string;
   shortIntro?: string;
   applications?: string[];
   faqs?: FaqEntry[];
+  videoUrl?: string;
   brand?: string;
   manufacturerType?: 'manufactured' | 'supplied' | string;
   availabilityStatus?: 'made_to_order' | 'on_request' | 'in_stock' | 'out_of_stock' | string;
@@ -66,21 +70,66 @@ export interface ProductSeoEnrichment {
   cleanName: string;
   capacityLabel: string;
   h1: string;
+  primaryKeyword: string;
+  supportingKeywords: string[];
   seoTitle: string;
   seoDescription: string;
+  aeoAnswer: string;
   shortIntro: string;
   overviewParagraphs: string[];
   sanitizedSpecs: Record<string, string>;
+  technicalSpecs: Array<[string, string]>;
   indiaMartAttributes: IndiaMartAttribute[];
   applications: string[];
   faqs: FaqEntry[];
   powerSource: string;
   usageApplication: string;
   minOrderQuantity: string;
-  packagingType: string;
   deliveryLabel: string;
   availabilityLabel: string;
-  dealRoleLabel: string;
+}
+
+const COMMERCIAL_DUPLICATE_SPEC_KEYS = new Set([
+  'capacity',
+  'lifting capacity',
+  'load capacity',
+  'power source',
+  'power supply',
+  'operation',
+  'minimum order quantity',
+  'moq',
+  'delivery time',
+  'lead time',
+  'availability',
+  'supply ability',
+  'packaging details',
+  'packaging type',
+  'usage',
+  'usage/application',
+  'application',
+  'model no',
+  'model number',
+  'place of origin',
+  'country of origin',
+]);
+
+export function extractYouTubeEmbedUrl(rawUrl?: string): {
+  embedUrl: string;
+  videoId: string;
+  thumbnailUrl: string;
+} | null {
+  if (!rawUrl || !rawUrl.trim()) return null;
+  const trimmed = rawUrl.trim();
+  const match = trimmed.match(
+    /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
+  );
+  if (!match) return null;
+  const videoId = match[1];
+  return {
+    videoId,
+    embedUrl: `https://www.youtube.com/embed/${videoId}`,
+    thumbnailUrl: `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
+  };
 }
 
 export const CATEGORY_SEO_PROFILES: Record<string, CategorySeoProfile> = {
@@ -748,23 +797,12 @@ export function buildProductSeoEnrichment(product: ProductLikeInput): ProductSeo
       '1 Unit'
   );
 
-  const packagingType = sanitizeTradeIndiaText(
-    product.packagingType ||
-      sanitizedSpecs['Packaging Details'] ||
-      sanitizedSpecs['Packaging Type'] ||
-      'Industrial Wooden Crate / Box Packing'
-  );
-
   const deliveryLabel =
     product.leadTimeDays !== undefined && product.leadTimeDays > 0
       ? `${product.leadTimeDays} Working Days`
       : sanitizeTradeIndiaText(sanitizedSpecs['Delivery Time'] || '2 - 7 Working Days (Pan-India)');
 
   const availabilityLabel = detectAvailabilityLabel(product.availabilityStatus);
-  const dealRoleLabel =
-    product.manufacturerType === 'supplied'
-      ? 'Industrial Supplier & Exporter'
-      : 'Manufacturer & Supplier';
 
   // Smart H1 without capacity duplication
   const capPrefix =
@@ -773,8 +811,30 @@ export function buildProductSeoEnrichment(product: ProductLikeInput): ProductSeo
       : '';
   const h1 = sanitizeTradeIndiaText(product.h1) || `${capPrefix}${cleanName}`;
 
-  // Smart <=42 char core title (layout appends ` | Bala Enterprise`)
+  // Concise keyword-first core phrase (used for primary keyword & <title>)
   const conciseCore = h1.split(/\s*\|\s*/)[0].split(/,\s*/)[0].trim();
+  const primaryKeyword =
+    sanitizeTradeIndiaText(product.primaryKeyword) || conciseCore.toLowerCase();
+
+  const alternateCodes = generateAlternateModelCodes(cleanName, product.modelNumber);
+
+  const supportingKeywords =
+    Array.isArray(product.supportingKeywords) && product.supportingKeywords.length > 0
+      ? product.supportingKeywords.map((kw) => sanitizeTradeIndiaText(kw)).filter(Boolean)
+      : Array.from(
+          new Set(
+            [
+              `${primaryKeyword} price`,
+              `${primaryKeyword} price in india`,
+              `${primaryKeyword} supplier gujarat`,
+              `${categoryName.toLowerCase()} bhavnagar`,
+              `${primaryKeyword} specifications`,
+              ...alternateCodes.slice(0, 3),
+            ].filter(Boolean)
+          )
+        );
+
+  // Smart <=42 char core title (layout appends ` | Bala Enterprise`)
   const titleBase =
     `${conciseCore} Price`.length <= 42
       ? `${conciseCore} Price`
@@ -800,16 +860,30 @@ export function buildProductSeoEnrichment(product: ProductLikeInput): ProductSeo
       product.priceDisplay && product.priceDisplay !== 'Price on Request'
         ? ` Price ${product.priceDisplay}.`
         : '';
-    const capPart = capacityLabel && !cleanName.toLowerCase().includes(capacityLabel.toLowerCase()) ? ` (${capacityLabel})` : '';
-    const draft = `Buy ${cleanName}${capPart} from Bala Enterprise, Bhavnagar.${priceSnippet} ${powerSource}, MOQ ${minOrderQuantity}, GST invoice & pan-India dispatch. Request quote.`;
+    const capPart =
+      capacityLabel && !cleanName.toLowerCase().includes(capacityLabel.toLowerCase())
+        ? ` (${capacityLabel})`
+        : '';
+    const draft = `Buy ${conciseCore}${capPart} from Bala Enterprise, Bhavnagar.${priceSnippet} ${powerSource}, MOQ ${minOrderQuantity}, 18% GST invoice & pan-India dispatch.`;
     seoDescription = trimMetaText(draft.replace(/\s+/g, ' ').trim(), 155);
   }
+
+  // AEO Featured Snippet / AI Overview direct 40-60 word plain-English answer
+  const customAeo = sanitizeTradeIndiaText(product.aeoAnswer);
+  const priceFact =
+    product.priceDisplay && product.priceDisplay !== 'Price on Request'
+      ? `Indicative price starts at ${product.priceDisplay} with`
+      : 'Available with';
+  const aeoAnswer =
+    customAeo && customAeo.length >= 40
+      ? customAeo
+      : `${h1} is an industrial ${categoryName.toLowerCase()} supplied by Bala Enterprise (Bhavnagar GIDC, Gujarat)${capacityLabel ? ` rated for ${capacityLabel}` : ''} with ${powerSource.toLowerCase()} operation. ${priceFact} MOQ ${minOrderQuantity}, workshop load check, 18% GST invoice, and ${deliveryLabel} pan-India dispatch.`;
 
   const rawShortIntro = sanitizeTradeIndiaText(product.shortIntro || product.shortDescription || '');
   const shortIntro =
     rawShortIntro && !/aEUR|â€”/.test(rawShortIntro) && rawShortIntro.length >= 60
       ? rawShortIntro
-      : `${h1} is supplied by Bala Enterprise, Bhavnagar, Gujarat for ${usageApplication.toLowerCase()}. Engineered with ${powerSource.toLowerCase()} operation, heavy-duty steel construction, and pan-India dispatch.`;
+      : `${h1} is built and supplied by Bala Enterprise, Bhavnagar, Gujarat for ${usageApplication.toLowerCase()}. Engineered with ${powerSource.toLowerCase()} drive, tested structural safety, and pan-India road dispatch.`;
 
   // Build substantive overview paragraphs when DB fullDescription is absent or generic 1-line boilerplate
   const rawFullDesc = sanitizeTradeIndiaText(product.fullDescription || '', true);
@@ -827,75 +901,80 @@ export function buildProductSeoEnrichment(product: ProductLikeInput): ProductSeo
     const modelNote = product.modelNumber ? ` (Model: ${product.modelNumber})` : '';
     const priceNote =
       product.priceDisplay && product.priceDisplay !== 'Price on Request'
-        ? ` Indicative pricing starts around ${product.priceDisplay} (excluding applicable GST and freight).`
+        ? ` Indicative guide pricing starts around ${product.priceDisplay} (excluding applicable GST and freight).`
         : '';
     overviewParagraphs.push(
-      `The ${h1}${modelNote} is an industrial-grade ${categoryName.toLowerCase()} engineered for dependable daily performance across Indian manufacturing units, fabrication workshops, and material handling warehouses.${capacityLabel ? ` Rated at ${capacityLabel} capacity` : ' Designed for heavy duty loads'} with ${powerSource.toLowerCase()} actuation, it delivers controlled lifting, positive load holding, and operator safety.${priceNote}`
+      `The ${h1}${modelNote} is an industrial-grade ${categoryName.toLowerCase()} built for dependable performance in manufacturing units, fabrication workshops, and warehouses across India.${capacityLabel ? ` Rated at ${capacityLabel} capacity` : ' Built for heavy industrial duty'} with ${powerSource.toLowerCase()} actuation, it ensures controlled load lifting, reliable brake hold, and operator safety.${priceNote}`
     );
     overviewParagraphs.push(
-      `Built to handle demanding shop-floor conditions, this ${categoryName.toLowerCase()} suits ${usageApplication.toLowerCase()}. Every unit undergoes pre-dispatch functional inspection in Bhavnagar to check smooth gear engagement, brake hold, hook swivel safety latches, and dimensional readiness prior to packing (${packagingType}).`
+      `Engineered for continuous shop-floor service, this ${categoryName.toLowerCase()} excels at ${usageApplication.toLowerCase()}. Every unit undergoes functional brake, gear, and hook inspection at our Bhavnagar GIDC workshop before industrial crate or protective dispatch.`
     );
     overviewParagraphs.push(
-      `Bala Enterprise supports B2B procurement with Minimum Order Quantity of ${minOrderQuantity}, prompt dispatch within ${deliveryLabel}, compatible spare-part guidance, and 100% GST tax invoicing for Input Tax Credit across Gujarat and India.`
+      `Bala Enterprise fulfills single and bulk B2B orders with Minimum Order Quantity of ${minOrderQuantity}, dispatch within ${deliveryLabel}, compatible spare-part support, and an official 18% GST tax invoice for full Input Tax Credit.`
     );
   }
 
-  const alternateCodes = generateAlternateModelCodes(cleanName, product.modelNumber);
+  // Streamlined commercial trade attributes tailored to Bala Enterprise (zero bloated filler)
   const indiaMartAttributes: IndiaMartAttribute[] = [
     { label: 'Category', value: categoryName },
-    ...(product.modelNumber ? [{ label: 'Model Name / Number', value: product.modelNumber }] : []),
+    ...(product.modelNumber ? [{ label: 'Model No.', value: product.modelNumber }] : []),
     ...(alternateCodes.length > 1
-      ? [{ label: 'Alternate Model Codes', value: alternateCodes.join(', ') }]
+      ? [{ label: 'Alternate Codes', value: alternateCodes.join(', ') }]
       : []),
-    ...(capacityLabel ? [{ label: 'Capacity / Rated Load', value: capacityLabel }] : []),
-    ...(product.span ? [{ label: 'Span / Width', value: product.span }] : []),
-    { label: 'Power Source / Operation', value: powerSource },
-    { label: 'Usage / Application', value: usageApplication },
-    { label: 'Brand / Make', value: sanitizeTradeIndiaText(product.brand) || 'Bala Enterprise' },
-    { label: 'Business Role', value: dealRoleLabel },
-    { label: 'Minimum Order Quantity', value: minOrderQuantity },
+    ...(capacityLabel ? [{ label: 'Rated Capacity', value: capacityLabel }] : []),
+    { label: 'Power / Drive', value: powerSource },
+    { label: 'Recommended Usage', value: usageApplication },
+    { label: 'Minimum Order Qty', value: minOrderQuantity },
     { label: 'Availability', value: availabilityLabel },
-    { label: 'Delivery Time', value: deliveryLabel },
-    { label: 'Packaging Type', value: packagingType },
+    { label: 'Dispatch Time', value: deliveryLabel },
     ...(product.warrantyMonths !== undefined
       ? [{ label: 'Warranty', value: `${product.warrantyMonths} Months` }]
       : sanitizedSpecs['Warranty']
         ? [{ label: 'Warranty', value: sanitizedSpecs['Warranty'] }]
         : []),
-    ...(product.originCountry || sanitizedSpecs['Place of Origin'] || sanitizedSpecs['Country of Origin']
-      ? [
-          {
-            label: 'Country of Origin',
-            value:
-              sanitizeTradeIndiaText(
-                product.originCountry ||
-                  sanitizedSpecs['Country of Origin'] ||
-                  sanitizedSpecs['Place of Origin']
-              ) || 'India',
-          },
-        ]
-      : []),
-    ...(product.supplyAbility || sanitizedSpecs['Supply Ability']
-      ? [
-          {
-            label: 'Supply Ability',
-            value: sanitizeTradeIndiaText(
-              product.supplyAbility || sanitizedSpecs['Supply Ability']
-            ),
-          },
-        ]
-      : []),
-    { label: 'Dispatch & Billing', value: 'Bhavnagar, Gujarat · GST Invoice Available' },
+    { label: 'Dispatch & Billing', value: 'Bhavnagar GIDC, Gujarat · 18% GST Invoice' },
   ];
 
-  // Filter out duplicate keys already cleanly shown in the IndiaMART attributes strip?
-  // Actually keep sanitizedSpecs complete (without corrupted/blank rows) for Technical Data Sheet,
-  // while deduplicating exact identical label overlap if desired.
+  // Filter overlapping commercial keys and mismatched wire-rope noise out of Technical Data Sheet
+  const isChainOnly = /\bchain\b/i.test(cleanName) && !/wire\s*rope/i.test(cleanName);
+  const normalizedCapLower = capacityLabel.toLowerCase().replace(/\s+/g, ' ').trim();
+  const filteredSpecEntries = Object.entries(sanitizedSpecs).filter(([key, value]) => {
+    const lowerKey = key.toLowerCase().trim();
+    if (COMMERCIAL_DUPLICATE_SPEC_KEYS.has(lowerKey)) return false;
+    if (
+      isChainOnly &&
+      (lowerKey === 'drum capacity' ||
+        lowerKey === 'wire rope diameter' ||
+        lowerKey === 'rope diameter')
+    ) {
+      return false;
+    }
+    if (
+      lowerKey === 'supporting load' &&
+      normalizedCapLower &&
+      String(value).toLowerCase().replace(/^up to\s+/i, '').replace(/\s+/g, ' ').trim() ===
+        normalizedCapLower
+    ) {
+      return false;
+    }
+    return true;
+  });
+  const technicalSpecs: Array<[string, string]> =
+    filteredSpecEntries.length > 0
+      ? filteredSpecEntries
+      : [
+          ['Rated Capacity', capacityLabel || 'Heavy Industrial Duty'],
+          ['Drive / Operation', powerSource],
+          ...(product.span ? [['Span / Width', product.span] as [string, string]] : []),
+          ['Primary Application', usageApplication],
+          ['Pre-Dispatch Verification', 'Workshop functional & brake check in Bhavnagar'],
+        ];
+
   const applications =
     product.applications && product.applications.length > 0
       ? product.applications
       : catProfile?.applications || [
-          `${usageApplication}`,
+          usageApplication,
           'GIDC factory bays and heavy engineering assembly floors',
           'Warehouse pallet staging and dispatch docks',
           'Plant maintenance, equipment installation, and rigging',
@@ -906,24 +985,24 @@ export function buildProductSeoEnrichment(product: ProductLikeInput): ProductSeo
       ? product.faqs
       : [
           {
-            question: `What is the price and Minimum Order Quantity for ${cleanName}?`,
+            question: `What is the price and MOQ for ${conciseCore}?`,
             answer:
               product.priceDisplay && product.priceDisplay !== 'Price on Request'
-                ? `${cleanName} has an indicative guide price starting around ${product.priceDisplay} with a Minimum Order Quantity (MOQ) of ${minOrderQuantity}. Request a formal GST quotation for exact quantity, custom lift height, and freight to your city.`
-                : `Minimum Order Quantity for ${cleanName} is ${minOrderQuantity}. Click Send Enquiry or WhatsApp our Bhavnagar sales team for current pricing and stock lead time.`,
+                ? `${conciseCore} starts around ${product.priceDisplay} with a Minimum Order Quantity (MOQ) of ${minOrderQuantity}. Request a quote with your quantity and delivery city for final pricing including GST and freight.`
+                : `Minimum Order Quantity for ${conciseCore} is ${minOrderQuantity}. Submit the quick quote form or message our Bhavnagar desk on WhatsApp for today's price and stock availability.`,
           },
           {
-            question: `What power supply or operation mode does ${cleanName} use?`,
-            answer: `This ${categoryName.toLowerCase()} operates on ${powerSource}.${capacityLabel ? ` Rated load capacity is ${capacityLabel}.` : ''} Contact us if you need custom voltage, wire-rope/chain length, or mounting dimensions.`,
+            question: `What power supply and load capacity does ${conciseCore} support?`,
+            answer: `It operates via ${powerSource}${capacityLabel ? ` with a rated load capacity of ${capacityLabel}` : ''}. Contact our engineers if you require custom wire-rope length, chain drop, or single/three-phase options.`,
           },
           {
-            question: `How quickly can Bala Enterprise deliver ${cleanName}?`,
-            answer: `Typical dispatch lead time is ${deliveryLabel} from Bhavnagar, Gujarat using ${packagingType}. We ship via pan-India industrial road transporters with GST tax invoice documentation.`,
+            question: `How fast does Bala Enterprise dispatch ${conciseCore}?`,
+            answer: `Typical dispatch from our Bhavnagar GIDC facility takes ${deliveryLabel} via pan-India industrial road transport with 18% GST tax invoice billing.`,
           },
           {
-            question: `Do you provide a GST invoice and spare parts support?`,
+            question: `Do you supply GST invoices and replacement spares?`,
             answer:
-              'Yes, every supply from Bala Enterprise includes an official GST invoice eligible for Input Tax Credit, plus ongoing spare-part and technical selection support.',
+              'Yes. Every machine supplied by Bala Enterprise includes a proper GST B2B invoice for Input Tax Credit along with ongoing spare-part and technical guidance.',
           },
         ];
 
@@ -931,20 +1010,22 @@ export function buildProductSeoEnrichment(product: ProductLikeInput): ProductSeo
     cleanName,
     capacityLabel,
     h1,
+    primaryKeyword,
+    supportingKeywords,
     seoTitle,
     seoDescription,
+    aeoAnswer,
     shortIntro,
     overviewParagraphs,
     sanitizedSpecs,
+    technicalSpecs,
     indiaMartAttributes,
     applications,
     faqs,
     powerSource,
     usageApplication,
     minOrderQuantity,
-    packagingType,
     deliveryLabel,
     availabilityLabel,
-    dealRoleLabel,
   };
 }

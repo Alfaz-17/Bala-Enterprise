@@ -127,18 +127,15 @@ export async function POST(request: NextRequest) {
         seoTitle: enriched.seoTitle,
         seoDescription: enriched.seoDescription,
         h1: enriched.h1,
+        primaryKeyword: enriched.primaryKeyword,
+        supportingKeywords: enriched.supportingKeywords,
+        aeoAnswer: enriched.aeoAnswer,
         shortIntro: enriched.shortIntro,
         applications: enriched.applications,
         faqs: enriched.faqs,
         minOrderQuantity: enriched.minOrderQuantity,
         powerSource: enriched.powerSource,
         usageApplication: enriched.usageApplication,
-        packagingType: enriched.packagingType,
-        originCountry:
-          enriched.sanitizedSpecs['Country of Origin'] ||
-          enriched.sanitizedSpecs['Place of Origin'] ||
-          '',
-        supplyAbility: enriched.sanitizedSpecs['Supply Ability'] || '',
       });
     }
 

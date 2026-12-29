@@ -609,17 +609,15 @@ export async function upsertTradeIndiaProduct(
       seoTitle: enriched.seoTitle,
       seoDescription: enriched.seoDescription,
       h1: enriched.h1,
+      primaryKeyword: enriched.primaryKeyword,
+      supportingKeywords: enriched.supportingKeywords,
+      aeoAnswer: enriched.aeoAnswer,
       shortIntro: enriched.shortIntro,
       applications: enriched.applications,
       faqs: enriched.faqs,
-      brand: 'Bala Enterprise',
       minOrderQuantity: enriched.minOrderQuantity,
       powerSource: enriched.powerSource,
       usageApplication: enriched.usageApplication,
-      packagingType: enriched.packagingType,
-      supplyAbility: enriched.sanitizedSpecs['Supply Ability'],
-      originCountry:
-        enriched.sanitizedSpecs['Country of Origin'] || enriched.sanitizedSpecs['Place of Origin'],
       featured: false,
       status: 'active',
     });
@@ -694,29 +692,21 @@ export async function upsertTradeIndiaProduct(
     existing.fullDescription = enriched.overviewParagraphs.join('\n\n');
   }
 
-  // Fill SEO & IndiaMART trade fields only when empty so curated edits are preserved
+  // Fill SEO, AEO & trade fields only when empty so curated edits are preserved
   if (!existing.seoTitle) existing.seoTitle = enriched.seoTitle;
   if (!existing.seoDescription) existing.seoDescription = enriched.seoDescription;
   if (!existing.h1) existing.h1 = enriched.h1;
+  if (!existing.primaryKeyword) existing.primaryKeyword = enriched.primaryKeyword;
+  if (!existing.supportingKeywords?.length) {
+    existing.supportingKeywords = enriched.supportingKeywords;
+  }
+  if (!existing.aeoAnswer) existing.aeoAnswer = enriched.aeoAnswer;
   if (!existing.shortIntro) existing.shortIntro = enriched.shortIntro;
   if (!existing.applications?.length) existing.applications = enriched.applications;
   if (!existing.faqs?.length) existing.faqs = enriched.faqs;
-  if (!existing.brand) existing.brand = 'Bala Enterprise';
   if (!existing.minOrderQuantity) existing.minOrderQuantity = enriched.minOrderQuantity;
   if (!existing.powerSource) existing.powerSource = enriched.powerSource;
   if (!existing.usageApplication) existing.usageApplication = enriched.usageApplication;
-  if (!existing.packagingType) existing.packagingType = enriched.packagingType;
-  if (!existing.supplyAbility && existing.specifications['Supply Ability']) {
-    existing.supplyAbility = String(existing.specifications['Supply Ability']);
-  }
-  if (
-    !existing.originCountry &&
-    (existing.specifications['Country of Origin'] || existing.specifications['Place of Origin'])
-  ) {
-    existing.originCountry = String(
-      existing.specifications['Country of Origin'] || existing.specifications['Place of Origin']
-    );
-  }
 
   // Repair category if currently unassigned
   if (!existing.category) {

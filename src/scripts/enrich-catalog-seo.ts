@@ -173,6 +173,15 @@ async function run() {
       }
 
       if (overwriteSeo || !product.h1?.trim()) patch.h1 = enriched.h1;
+      if (overwriteSeo || !product.primaryKeyword?.trim()) {
+        patch.primaryKeyword = enriched.primaryKeyword;
+      }
+      if (overwriteSeo || !product.supportingKeywords?.length) {
+        patch.supportingKeywords = enriched.supportingKeywords;
+      }
+      if (overwriteSeo || !product.aeoAnswer?.trim()) {
+        patch.aeoAnswer = enriched.aeoAnswer;
+      }
       if (overwriteSeo || !product.shortIntro?.trim() || /aEUR|â€”/.test(product.shortIntro)) {
         patch.shortIntro = enriched.shortIntro;
       }
@@ -194,17 +203,9 @@ async function run() {
 
       if (overwriteSeo || !product.applications?.length) patch.applications = enriched.applications;
       if (overwriteSeo || !product.faqs?.length) patch.faqs = enriched.faqs;
-      if (!product.brand?.trim()) patch.brand = 'Bala Enterprise';
       if (!product.minOrderQuantity?.trim()) patch.minOrderQuantity = enriched.minOrderQuantity;
       if (!product.powerSource?.trim()) patch.powerSource = enriched.powerSource;
       if (!product.usageApplication?.trim()) patch.usageApplication = enriched.usageApplication;
-      if (!product.packagingType?.trim()) patch.packagingType = enriched.packagingType;
-      if (!product.supplyAbility?.trim() && cleanSpecs['Supply Ability']) {
-        patch.supplyAbility = cleanSpecs['Supply Ability'];
-      }
-      if (!product.originCountry?.trim() && (cleanSpecs['Country of Origin'] || cleanSpecs['Place of Origin'])) {
-        patch.originCountry = cleanSpecs['Country of Origin'] || cleanSpecs['Place of Origin'];
-      }
 
       if (Object.keys(patch).length > 0) {
         productPlanned.push({ id: product._id, slug: product.slug, patch, before: product });

@@ -16,10 +16,14 @@ export interface IProduct extends Document {
   fullDescription?: string;
   seoTitle?: string;
   seoDescription?: string;
+  primaryKeyword?: string;
+  supportingKeywords?: string[];
   h1?: string;
+  aeoAnswer?: string;
   shortIntro?: string;
   applications?: string[];
   faqs?: { question: string; answer: string }[];
+  videoUrl?: string;
   brand?: string;
   manufacturerType?: 'manufactured' | 'supplied';
   availabilityStatus?: 'made_to_order' | 'on_request' | 'in_stock' | 'out_of_stock';
@@ -57,10 +61,14 @@ const ProductSchema = new Schema<IProduct>(
     fullDescription: { type: String },
     seoTitle: { type: String, trim: true, maxlength: 70 },
     seoDescription: { type: String, trim: true, maxlength: 170 },
+    primaryKeyword: { type: String, trim: true, maxlength: 120 },
+    supportingKeywords: [{ type: String, trim: true }],
     h1: { type: String, trim: true, maxlength: 180 },
+    aeoAnswer: { type: String, trim: true, maxlength: 800 },
     shortIntro: { type: String, trim: true, maxlength: 1000 },
     applications: [{ type: String, trim: true }],
     faqs: [{ question: { type: String, trim: true }, answer: { type: String, trim: true } }],
+    videoUrl: { type: String, trim: true, maxlength: 300 },
     brand: { type: String, trim: true },
     manufacturerType: { type: String, enum: ['manufactured', 'supplied'] },
     availabilityStatus: {

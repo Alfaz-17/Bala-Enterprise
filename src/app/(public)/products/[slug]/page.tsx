@@ -13,7 +13,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { buildPublicSiteInfo, SITE_URL, toAbsoluteUrl } from '@/lib/site-config';
 import { getSiteSettingsMap } from '@/lib/site-data.server';
 import { buildPageSeoTitle, buildSafeProductSeoDescription, safeJsonLd } from '@/lib/seo';
-import { buildProductSeoEnrichment } from '@/lib/catalog-seo';
+import { buildProductSeoEnrichment, extractYouTubeEmbedUrl } from '@/lib/catalog-seo';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -121,13 +121,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const keywords = Array.from(
     new Set(
       [
+        seo.primaryKeyword,
+        ...seo.supportingKeywords,
         seo.cleanName,
-        `${seo.cleanName} price`,
-        `${seo.cleanName} India`,
         product.modelNumber,
-        seo.capacityLabel ? `${seo.cleanName} ${seo.capacityLabel}` : undefined,
         product.category?.name,
-        `${product.category?.name || 'Industrial lifting'} supplier Gujarat`,
         'Bala Enterprise Bhavnagar',
       ].filter((item): item is string => Boolean(item))
     )
@@ -264,12 +262,12 @@ export default async function ProductDetailPage({ params }: PageProps) {
   const hasPrice = priceMin !== undefined && priceMin > 0;
   const hasPriceRange = hasPrice && priceMax !== undefined && priceMax > priceMin;
 
-  // Combine Technical Data Sheet + unique IndiaMART attributes into Schema additionalProperty
+  // Combine streamlined commercial attributes + deduplicated Technical Data Sheet into Schema additionalProperty
   const propertyMap = new Map<string, string>();
   for (const attr of seo.indiaMartAttributes) {
     if (attr.value) propertyMap.set(attr.label, attr.value);
   }
-  for (const [key, val] of Object.entries(seo.sanitizedSpecs)) {
+  for (const [key, val] of seo.technicalSpecs) {
     if (val) propertyMap.set(key, val);
   }
 
@@ -277,7 +275,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: seo.cleanName,
-    description: seo.shortIntro,
+    description: seo.aeoAnswer || seo.shortIntro,
     ...(productImages.length ? { image: productImages } : {}),
     brand: { '@type': 'Brand', name: product.brand?.trim() || 'Bala Enterprise' },
     ...(product.modelNumber ? { mpn: product.modelNumber } : {}),
@@ -288,8 +286,8 @@ export default async function ProductDetailPage({ params }: PageProps) {
       name,
       value,
     })),
-    ...(product.manufacturerType === 'manufactured'
-      ? { manufacturer: { '@type': 'Organization', name: 'Bala Enterprise' } }
+    ...(product.manufacturerType !== 'supplied'
+      ? { manufacturer: { '@type': 'Organization', name: 'Bala Enterprise', url: SITE_URL } }
       : {}),
     ...(hasPrice
       ? {
@@ -360,18 +358,29 @@ export default async function ProductDetailPage({ params }: PageProps) {
       }
     : null;
 
-  // Build deduplicated Technical Data Sheet entries combining sanitized DB specs + core trade specs
-  const specRows: Array<[string, string]> = Object.entries(seo.sanitizedSpecs);
-  if (specRows.length === 0) {
-    specRows.push(
-      ['Capacity / Rated Load', seo.capacityLabel || 'Standard Industrial Rating'],
-      ['Power Source / Operation', seo.powerSource],
-      ['Usage / Application', seo.usageApplication],
-      ['Minimum Order Quantity', seo.minOrderQuantity],
-      ['Delivery Time', seo.deliveryLabel],
-      ['Packaging Type', seo.packagingType]
-    );
-  }
+  const youtubeVideo = extractYouTubeEmbedUrl(product.videoUrl);
+  const videoSchema = youtubeVideo
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'VideoObject',
+        name: `${seo.h1} Workshop Testing & Demonstration | Bala Enterprise`,
+        description: seo.aeoAnswer,
+        thumbnailUrl: [youtubeVideo.thumbnailUrl],
+        embedUrl: youtubeVideo.embedUrl,
+        contentUrl: product.videoUrl,
+        uploadDate: new Date(
+          (product as { createdAt?: Date | string }).createdAt || '2026-01-01T00:00:00.000Z'
+        ).toISOString(),
+        publisher: {
+          '@type': 'Organization',
+          name: 'Bala Enterprise',
+          url: SITE_URL,
+        },
+      }
+    : null;
+
+  // Deduplicated technical parameters excluding commercial summary attributes
+  const specRows: Array<[string, string]> = seo.technicalSpecs;
 
   const whatsappDirectUrl = `https://wa.me/${siteInfo.whatsapp}?text=${encodeURIComponent(
     `Hello Bala Enterprise, please share a formal quotation for ${seo.h1} (${currentUrl})`
@@ -391,6 +400,12 @@ export default async function ProductDetailPage({ params }: PageProps) {
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: safeJsonLd(faqSchema) }}
+        />
+      )}
+      {videoSchema && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(videoSchema) }}
         />
       )}
 
@@ -497,11 +512,6 @@ export default async function ProductDetailPage({ params }: PageProps) {
                         Capacity: {seo.capacityLabel}
                       </span>
                     )}
-                    {product.span && (
-                      <span className="label-tech !bg-[#D85A30] !text-white px-3 py-1.5">
-                        Span: {product.span}
-                      </span>
-                    )}
                   </div>
                 </div>
 
@@ -561,10 +571,18 @@ export default async function ProductDetailPage({ params }: PageProps) {
             </div>
           </div>
 
-          {/* 03. ENGINEERING OVERVIEW & FULL TECHNICAL DATA SHEET */}
+          {/* 03. AEO DIRECT ANSWER, ENGINEERING OVERVIEW & FULL TECHNICAL DATA SHEET */}
           <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Overview & Applications */}
+            {/* AEO Summary, Overview & Applications */}
             <div className="lg:col-span-6 space-y-6">
+              <section className="border border-[#D85A30]/30 bg-[#FFF8F5] p-6 shadow-sm space-y-2">
+                <p className="label-tech text-[#D85A30]">Quick Buyer Summary</p>
+                <h2 className="font-heading text-base sm:text-lg font-black uppercase text-[#131312]">
+                  What is {seo.cleanName}? Price &amp; Key Specs
+                </h2>
+                <p className="text-sm leading-relaxed text-[#131312]/85">{seo.aeoAnswer}</p>
+              </section>
+
               <div className="border border-black/10 bg-white p-6 shadow-sm space-y-4">
                 <p className="label-tech text-[#D85A30]">Detailed Description</p>
                 <h2 className="heading-section text-[#131312] font-black uppercase">
@@ -592,7 +610,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
               )}
             </div>
 
-            {/* Technical Data Sheet Table & Trust Card */}
+            {/* Technical Data Sheet Table, Optional Product Video & Trust Summary */}
             <div className="lg:col-span-6 space-y-6">
               <div className="space-y-4">
                 <div>
@@ -622,28 +640,33 @@ export default async function ProductDetailPage({ params }: PageProps) {
                 </div>
               </div>
 
-              <section className="border border-black/10 bg-[#131312] p-6 text-white space-y-3">
-                <p className="label-tech text-[#D85A30]">Why Buy from Bala Enterprise</p>
-                <h2 className="font-heading text-lg font-bold">
-                  Bhavnagar Workshop Inspection &amp; Pan-India Dispatch
-                </h2>
-                <p className="text-sm leading-relaxed text-white/75">
-                  Our Bhavnagar team verifies capacity, lifting stroke, and power ratings before dispatch, provides 100% GST billing (GSTIN 24AIVPM3595R2Z1), and assists factory procurement teams with compatible accessories.
-                </p>
-                <div className="pt-2 flex flex-wrap items-center gap-4">
-                  <ProductQuoteModal
-                    productName={seo.cleanName}
-                    productId={product._id}
-                    slug={product.slug}
-                    whatsappNumber={siteInfo.whatsapp}
-                  />
-                  <Link
-                    href="/about"
-                    className="text-xs font-bold uppercase tracking-wider text-[#D85A30] hover:underline"
-                  >
+              {youtubeVideo && (
+                <section className="border border-black/10 bg-white p-6 shadow-sm space-y-3">
+                  <p className="label-tech text-[#D85A30]">Product Demonstration</p>
+                  <h2 className="font-heading text-lg font-black uppercase text-[#131312]">
+                    Workshop Testing &amp; Walkthrough
+                  </h2>
+                  <div className="aspect-video w-full overflow-hidden border border-black/10 bg-black">
+                    <iframe
+                      src={youtubeVideo.embedUrl}
+                      title={`${seo.h1} Demonstration Video`}
+                      className="h-full w-full"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                      loading="lazy"
+                    />
+                  </div>
+                </section>
+              )}
+
+              <section className="border border-black/10 bg-white p-5 shadow-sm space-y-2">
+                <p className="label-tech text-[#D85A30]">Supply &amp; Dispatch Assurance</p>
+                <p className="text-sm leading-relaxed text-[#131312]/80">
+                  Every unit is inspected for load, brake hold, and power operation at our Bhavnagar GIDC workshop prior to dispatch, billed with an official 18% GST tax invoice (GSTIN 24AIVPM3595R2Z1).{' '}
+                  <Link href="/about" className="font-bold text-[#D85A30] hover:underline">
                     About Bala Enterprise →
                   </Link>
-                </div>
+                </p>
               </section>
             </div>
           </div>
