@@ -54,6 +54,34 @@ try {
     .filter((p) => !activeSlugSet.has(p.redirectToSlug))
     .map((p) => `${p.slug} -> ${p.redirectToSlug}`);
 
+  // Check orphan products & empty categories (internal linking hygiene)
+  const activeCategoryIds = new Set(categories.map((c) => String(c._id)));
+  const productCountByCategory = new Map();
+  for (const product of products) {
+    const catKey = product.category ? String(product.category) : '';
+    if (catKey) {
+      productCountByCategory.set(catKey, (productCountByCategory.get(catKey) || 0) + 1);
+    }
+  }
+  const orphanProducts = products
+    .filter((p) => !p.category || !activeCategoryIds.has(String(p.category)))
+    .map((p) => p.slug);
+  const emptyCategories = categories
+    .filter((c) => !productCountByCategory.get(String(c._id)))
+    .map((c) => c.slug);
+
+  const activeProductIdSet = new Set(products.map((p) => String(p._id)));
+  const brokenRelatedLinks = [];
+  for (const p of products) {
+    if (Array.isArray(p.relatedProductIds)) {
+      for (const relId of p.relatedProductIds) {
+        if (!activeProductIdSet.has(String(relId))) {
+          brokenRelatedLinks.push(`${p.slug} -> ${String(relId)}`);
+        }
+      }
+    }
+  }
+
   // Check Category SEO completeness
   const categoryIssues = categories
     .map((cat) => {
@@ -100,7 +128,7 @@ try {
     `Duplicates -> slugs: ${duplicateSlugs.length}, titles: ${duplicateTitles.length}, descriptions: ${duplicateDescriptions.length}, H1s: ${duplicateH1s.length}`
   );
   console.log(
-    `Technical hygiene -> malformed slugs: ${malformedSlugs.length}, broken redirects: ${brokenRedirects.length}`
+    `Technical hygiene -> malformed slugs: ${malformedSlugs.length}, broken redirects: ${brokenRedirects.length}, orphan products: ${orphanProducts.length}, empty categories: ${emptyCategories.length}, broken related IDs: ${brokenRelatedLinks.length}`
   );
   for (const [label, groups] of [
     ['titles', duplicateTitles],
@@ -112,6 +140,9 @@ try {
   }
   for (const s of malformedSlugs) console.log(`  malformed slug: ${s}`);
   for (const r of brokenRedirects) console.log(`  broken redirect: ${r}`);
+  for (const o of orphanProducts) console.log(`  orphan product (no active category): ${o}`);
+  for (const c of emptyCategories) console.log(`  empty category (0 active products): ${c}`);
+  for (const rel of brokenRelatedLinks) console.log(`  broken related link: ${rel}`);
 } finally {
   await mongoose.disconnect();
 }

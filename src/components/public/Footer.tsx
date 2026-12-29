@@ -5,29 +5,48 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { MapPin, Phone, Mail, ArrowUpRight } from 'lucide-react';
 import { trackEmailClick, trackPhoneClick } from '@/lib/analytics';
-import { buildPublicSiteInfo, type PublicSiteInfo } from '@/lib/site-config';
+import {
+  buildPublicSiteInfo,
+  type PublicCategoryNavItem,
+  type PublicSiteInfo,
+} from '@/lib/site-config';
 
 interface FooterProps {
   initialSiteInfo?: PublicSiteInfo;
+  initialCategories?: PublicCategoryNavItem[];
 }
 
-export default function Footer({ initialSiteInfo }: FooterProps) {
+export default function Footer({ initialSiteInfo, initialCategories }: FooterProps) {
   const currentYear = new Date().getFullYear();
   const [siteInfo, setSiteInfo] = useState<PublicSiteInfo>(
     () => initialSiteInfo || buildPublicSiteInfo({})
   );
+  const [categories, setCategories] = useState<PublicCategoryNavItem[]>(
+    () => initialCategories || []
+  );
 
   useEffect(() => {
-    if (initialSiteInfo) return;
-    fetch('/api/settings')
-      .then((res) => res.json())
-      .then((json) => {
-        if (json.data) {
-          setSiteInfo(buildPublicSiteInfo(json.data));
-        }
-      })
-      .catch(() => {});
-  }, [initialSiteInfo]);
+    if (!initialSiteInfo) {
+      fetch('/api/settings')
+        .then((res) => res.json())
+        .then((json) => {
+          if (json.data) {
+            setSiteInfo(buildPublicSiteInfo(json.data));
+          }
+        })
+        .catch(() => {});
+    }
+    if (!initialCategories) {
+      fetch('/api/categories')
+        .then((res) => res.json())
+        .then((json) => {
+          if (Array.isArray(json.data)) {
+            setCategories(json.data);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [initialSiteInfo, initialCategories]);
 
   return (
     <footer className="bg-[#131312] text-white mt-auto relative overflow-hidden border-t border-white/10">
@@ -47,7 +66,7 @@ export default function Footer({ initialSiteInfo }: FooterProps) {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-12 pb-12 border-b border-white/10">
           
           {/* Company Brand Column */}
-          <div className="md:col-span-5 space-y-6">
+          <div className="md:col-span-4 space-y-6">
             <Link href="/" className="flex items-center gap-3.5 group">
               <div className="relative h-14 w-14 transition-transform group-hover:scale-105 duration-300">
                 <Image
@@ -161,8 +180,28 @@ export default function Footer({ initialSiteInfo }: FooterProps) {
             </div>
           </div>
 
-          {/* Quick Links Column */}
+          {/* Equipment Categories Column (Global Internal Linking) */}
           <div className="md:col-span-3">
+            <p className="label-tech mb-6 border-b border-white/10 pb-2">
+              Equipment Categories
+            </p>
+            <ul className="space-y-2.5 text-xs sm:text-sm font-sans text-white/70">
+              {categories.map((cat) => (
+                <li key={cat.slug}>
+                  <Link
+                    href={`/products/category/${cat.slug}`}
+                    className="hover:text-[#D85A30] transition-colors flex items-center gap-1 group"
+                  >
+                    <span>{cat.name}</span>
+                    <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity text-[#D85A30]" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Quick Links Column */}
+          <div className="md:col-span-2">
             <p className="label-tech mb-6 border-b border-white/10 pb-2">
               Quick Links
             </p>
@@ -207,7 +246,7 @@ export default function Footer({ initialSiteInfo }: FooterProps) {
           </div>
 
           {/* Contact Details Column */}
-          <div className="md:col-span-4">
+          <div className="md:col-span-3">
             <p className="label-tech mb-6 border-b border-white/10 pb-2">
               Factory Address
             </p>

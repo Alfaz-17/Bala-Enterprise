@@ -223,19 +223,18 @@ export default function Header({ initialSiteInfo, initialCategories }: HeaderPro
             </p>
             <div className="flex flex-wrap gap-1.5">
               {matchingCategories.map((cat) => (
-                <button
+                <Link
                   key={cat.slug}
-                  type="button"
+                  href={`/products/category/${cat.slug}`}
                   onClick={() => {
                     setShowResults(false);
                     setMobileSearchOpen(false);
                     setSearchQuery('');
-                    router.push(`/products/category/${cat.slug}`);
                   }}
                   className="px-2.5 py-1 bg-white border border-black/15 text-[11px] font-bold text-[#131312] hover:border-[#D85A30] hover:text-[#D85A30] transition-colors cursor-pointer"
                 >
                   {cat.name}
-                </button>
+                </Link>
               ))}
             </div>
           </div>
@@ -262,14 +261,13 @@ export default function Header({ initialSiteInfo, initialCategories }: HeaderPro
                   : product.capacity;
 
               return (
-                <button
+                <Link
                   key={product._id}
-                  type="button"
+                  href={`/products/${product.slug}`}
                   onClick={() => {
                     setShowResults(false);
                     setMobileSearchOpen(false);
                     setSearchQuery('');
-                    router.push(`/products/${product.slug}`);
                   }}
                   className="w-full text-left px-3.5 py-2.5 hover:bg-[#FAF9F6] transition-colors flex items-center gap-3 cursor-pointer"
                 >
@@ -300,7 +298,7 @@ export default function Header({ initialSiteInfo, initialCategories }: HeaderPro
                     </p>
                   </div>
                   <ArrowRight className="h-3.5 w-3.5 text-[#D85A30] shrink-0" />
-                </button>
+                </Link>
               );
             })}
             <button

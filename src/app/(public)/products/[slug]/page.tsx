@@ -1,4 +1,5 @@
 import { connectToDatabase } from '@/lib/mongoose';
+import { Category } from '@/models/Category';
 import { Product } from '@/models/Product';
 import { ProductImage } from '@/models/ProductImage';
 import ImageGallery from '@/components/public/ImageGallery';
@@ -175,28 +176,31 @@ export default async function ProductDetailPage({ params }: PageProps) {
     ? product.relatedProductIds
     : [];
 
-  const [rawRelatedProducts, rawComparisonSiblings] = product.category?._id
-    ? await Promise.all([
-        Product.find({
-          status: 'active',
-          _id: selectedRelatedIds.length ? { $in: selectedRelatedIds } : { $ne: product._id },
-          ...(selectedRelatedIds.length ? {} : { category: product.category._id }),
-        })
-          .select('name slug capacity capacityUnit priceDisplay modelNumber')
-          .sort({ featured: -1, createdAt: -1 })
-          .limit(4)
-          .lean(),
-        Product.find({
-          status: 'active',
-          category: product.category._id,
-          _id: { $ne: product._id },
-        })
-          .select('name slug modelNumber capacity capacityUnit priceDisplay powerSource specifications')
-          .sort({ featured: -1, createdAt: -1 })
-          .limit(6)
-          .lean(),
-      ])
-    : [[], []];
+  const [[rawRelatedProducts, rawComparisonSiblings], allCategories] = await Promise.all([
+    product.category?._id
+      ? Promise.all([
+          Product.find({
+            status: 'active',
+            _id: selectedRelatedIds.length ? { $in: selectedRelatedIds } : { $ne: product._id },
+            ...(selectedRelatedIds.length ? {} : { category: product.category._id }),
+          })
+            .select('name slug capacity capacityUnit priceDisplay modelNumber')
+            .sort({ featured: -1, createdAt: -1 })
+            .limit(4)
+            .lean(),
+          Product.find({
+            status: 'active',
+            category: product.category._id,
+            _id: { $ne: product._id },
+          })
+            .select('name slug modelNumber capacity capacityUnit priceDisplay powerSource specifications')
+            .sort({ featured: -1, createdAt: -1 })
+            .limit(24)
+            .lean(),
+        ])
+      : Promise.resolve([[], []] as [any[], any[]]),
+    Category.find({ status: 'active' }).sort({ sortOrder: 1 }).select('_id name slug').lean(),
+  ]);
 
   const relatedIds = rawRelatedProducts.map((p) => p._id);
   const relatedImages = relatedIds.length
@@ -797,6 +801,34 @@ export default async function ProductDetailPage({ params }: PageProps) {
             ))}
           </div>
         </section>
+      )}
+
+      {/* 07. CROSS-CATEGORY INTERNAL LINKS */}
+      {allCategories.length > 0 && (
+        <nav
+          aria-label="Browse all equipment categories"
+          className="section-container pb-12 pt-4 border-t border-black/10"
+        >
+          <p className="label-tech text-[#D85A30] mb-1">Full Catalog</p>
+          <h2 className="font-heading text-lg font-black uppercase mb-4">
+            Browse Other Equipment Categories
+          </h2>
+          <div className="flex flex-wrap gap-2.5">
+            {allCategories.map((cat) => (
+              <Link
+                key={String(cat._id)}
+                href={`/products/category/${cat.slug}`}
+                className={`border px-3.5 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${
+                  product.category?.slug === cat.slug
+                    ? 'bg-[#131312] text-white border-[#131312]'
+                    : 'bg-white text-[#131312] border-black/10 hover:border-[#D85A30] hover:text-[#D85A30]'
+                }`}
+              >
+                {cat.name}
+              </Link>
+            ))}
+          </div>
+        </nav>
       )}
     </div>
   );

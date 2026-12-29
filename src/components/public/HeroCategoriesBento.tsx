@@ -82,11 +82,14 @@ export default function HeroCategoriesBento({ categories }: HeroCategoriesBentoP
           {marqueeItems.map((cat, index) => {
             // Use imageUrl from database (uploaded via admin panel)
             const image = cat.imageUrl || '/logo.png';
+            const isDuplicate = index >= sortedCategories.length;
 
             return (
               <Link
                 key={`${cat._id}-${index}`}
                 href={`/products/category/${cat.slug}`}
+                tabIndex={isDuplicate ? -1 : undefined}
+                aria-hidden={isDuplicate ? true : undefined}
                 className="group flex flex-col items-center justify-center p-2 w-36 sm:w-48 md:w-52 h-44 sm:h-56 shrink-0 text-center transition-all duration-300"
               >
                 {/* Floating Image Preview */}

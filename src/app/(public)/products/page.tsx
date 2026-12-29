@@ -13,14 +13,15 @@ import { getCategorySeoProfile } from '@/lib/catalog-seo';
 import { buildPageSeoTitle, buildSafeCategorySeoDescription } from '@/lib/seo';
 
 interface ProductsPageProps {
-  searchParams: Promise<{ category?: string; search?: string }>;
+  searchParams: Promise<{ category?: string; search?: string; page?: string }>;
 }
 
 export async function generateMetadata({
   searchParams,
 }: ProductsPageProps): Promise<Metadata> {
-  const { category, search } = await searchParams;
+  const { category, search, page } = await searchParams;
   const trimmedSearch = search?.trim();
+  const pageNum = Math.max(1, parseInt(page || '1', 10) || 1);
 
   if (trimmedSearch) {
     const title = `Search: "${trimmedSearch}" | Industrial Cranes & Hoists Catalog`;
@@ -76,7 +77,10 @@ export async function generateMetadata({
     };
   }
 
-  const defaultTitle = 'Industrial Cranes & Hoists Catalog | Bala Enterprise';
+  const defaultTitle =
+    pageNum > 1
+      ? `Industrial Cranes & Hoists Catalog - Page ${pageNum} | Bala Enterprise`
+      : 'Industrial Cranes & Hoists Catalog | Bala Enterprise';
   const defaultDescription =
     'Browse wire rope hoists, chain blocks, stackers, pallet trucks, winches, cranes, and industrial lifting equipment from Bala Enterprise.';
 
@@ -84,7 +88,7 @@ export async function generateMetadata({
     title: defaultTitle,
     description: defaultDescription,
     alternates: {
-      canonical: '/products',
+      canonical: pageNum > 1 ? `/products?page=${pageNum}` : '/products',
     },
     openGraph: {
       title: defaultTitle,
@@ -163,7 +167,8 @@ async function getProductsCatalogData(categorySlug?: string) {
 }
 
 export default async function ProductsPage({ searchParams }: ProductsPageProps) {
-  const { category, search } = await searchParams;
+  const { category, search, page } = await searchParams;
+  const initialPage = Math.max(1, parseInt(page || '1', 10) || 1);
   const { categoryNotFound, categories, products } =
     await getProductsCatalogData(category);
 
@@ -277,8 +282,66 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
             initialProducts={products}
             initialCategory={category || ''}
             initialSearch={search || ''}
+            initialPage={initialPage}
           />
         </Suspense>
+
+        {/* SSR Complete Product & Category Index (Guarantees zero orphan products in initial HTML) */}
+        {categories.length > 0 && products.length > 0 && (
+          <nav
+            aria-label="Complete product and category index"
+            className="border-t border-black/10 pt-10 space-y-6"
+          >
+            <div>
+              <p className="label-tech text-[#D85A30]">Direct Equipment Directory</p>
+              <h2 className="heading-section font-black uppercase mt-1">
+                All Categories &amp; Models ({products.length})
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {categories.map((cat) => {
+                const catProducts = products.filter(
+                  (p) =>
+                    typeof p.category === 'object' &&
+                    p.category &&
+                    'slug' in p.category &&
+                    p.category.slug === cat.slug
+                );
+                if (catProducts.length === 0) return null;
+                return (
+                  <div
+                    key={cat._id}
+                    className="bg-white border border-black/10 p-5 space-y-3 shadow-xs"
+                  >
+                    <h3 className="font-heading text-sm font-black uppercase border-b border-black/10 pb-2 flex items-center justify-between gap-2">
+                      <Link
+                        href={`/products/category/${cat.slug}`}
+                        className="text-[#131312] hover:text-[#D85A30] transition-colors"
+                      >
+                        {cat.name}
+                      </Link>
+                      <span className="text-[11px] font-sans font-semibold text-muted-foreground">
+                        {catProducts.length}
+                      </span>
+                    </h3>
+                    <ul className="space-y-1.5 text-xs">
+                      {catProducts.map((prod) => (
+                        <li key={prod._id}>
+                          <Link
+                            href={`/products/${prod.slug}`}
+                            className="text-[#131312]/80 hover:text-[#D85A30] hover:underline leading-snug block"
+                          >
+                            {prod.name}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
+            </div>
+          </nav>
+        )}
       </div>
     </div>
   );

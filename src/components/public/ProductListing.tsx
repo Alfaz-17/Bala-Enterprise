@@ -39,6 +39,7 @@ interface ProductListingProps {
   initialProducts: ProductData[];
   initialCategory?: string;
   initialSearch?: string;
+  initialPage?: number;
 }
 
 export default function ProductListing({
@@ -46,6 +47,7 @@ export default function ProductListing({
   initialProducts,
   initialCategory = '',
   initialSearch = '',
+  initialPage = 1,
 }: ProductListingProps) {
   const searchParams = useSearchParams();
   const urlCategory = searchParams.get('category') ?? initialCategory;
@@ -57,7 +59,7 @@ export default function ProductListing({
     category: urlCategory || '',
     search: urlSearch || '',
   });
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(Math.max(1, initialPage));
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
   const ITEMS_PER_PAGE = 9;
@@ -267,11 +269,14 @@ export default function ProductListing({
           </div>
         </div>
 
-        {/* Mobile Quick Scrollable Category Pills */}
+        {/* Mobile Quick Scrollable Category Pills (Crawlable Links) */}
         <div className="flex lg:hidden gap-2 overflow-x-auto pb-1 no-scrollbar">
-          <button
-            type="button"
-            onClick={() => handleCategorySelect('')}
+          <Link
+            href="/products"
+            onClick={() => {
+              setActiveCategory('');
+              setCurrentPage(1);
+            }}
             className={`px-3.5 py-2 text-xs font-bold uppercase tracking-wider whitespace-nowrap border transition-colors shrink-0 ${
               activeCategory === ''
                 ? 'bg-[#131312] text-white border-[#131312]'
@@ -279,12 +284,11 @@ export default function ProductListing({
             }`}
           >
             All ({initialProducts.length})
-          </button>
+          </Link>
           {categories.map((cat) => (
-            <button
-              type="button"
+            <Link
               key={cat._id}
-              onClick={() => handleCategorySelect(cat.slug)}
+              href={`/products/category/${cat.slug}`}
               className={`px-3.5 py-2 text-xs font-bold uppercase tracking-wider whitespace-nowrap border transition-colors shrink-0 ${
                 activeCategory === cat.slug
                   ? 'bg-[#131312] text-white border-[#131312]'
@@ -292,7 +296,7 @@ export default function ProductListing({
               }`}
             >
               {cat.name}
-            </button>
+            </Link>
           ))}
         </div>
 
@@ -377,51 +381,82 @@ export default function ProductListing({
               ))}
             </div>
 
-            {/* Pagination Controls */}
+            {/* Crawlable Pagination Controls */}
             {totalPages > 1 && (
-              <div className="flex flex-wrap items-center justify-center gap-2 pt-6 border-t border-black/10">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCurrentPage((prev) => Math.max(prev - 1, 1));
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  disabled={safePage === 1}
-                  className="min-h-10 px-4 py-2 bg-white border border-black/15 text-xs font-sans font-bold uppercase tracking-wider text-[#131312] disabled:opacity-40 hover:bg-[#FAF9F6] hover:text-[#D85A30] transition-colors cursor-pointer disabled:cursor-not-allowed"
-                >
-                  Previous
-                </button>
+              <nav aria-label="Catalog pagination" className="flex flex-wrap items-center justify-center gap-2 pt-6 border-t border-black/10">
+                {(() => {
+                  const buildPageHref = (pageNum: number) => {
+                    const params = new URLSearchParams();
+                    if (activeCategory) params.set('category', activeCategory);
+                    if (searchQuery.trim()) params.set('search', searchQuery.trim());
+                    if (pageNum > 1) params.set('page', String(pageNum));
+                    const qs = params.toString();
+                    return qs ? `/products?${qs}` : '/products';
+                  };
+                  return (
+                    <>
+                      {safePage > 1 ? (
+                        <Link
+                          href={buildPageHref(safePage - 1)}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setCurrentPage(safePage - 1);
+                            window.history.replaceState(null, '', buildPageHref(safePage - 1));
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }}
+                          className="min-h-10 px-4 py-2 bg-white border border-black/15 text-xs font-sans font-bold uppercase tracking-wider text-[#131312] hover:bg-[#FAF9F6] hover:text-[#D85A30] transition-colors inline-flex items-center"
+                        >
+                          Previous
+                        </Link>
+                      ) : (
+                        <span className="min-h-10 px-4 py-2 bg-white border border-black/15 text-xs font-sans font-bold uppercase tracking-wider text-[#131312] opacity-40 inline-flex items-center cursor-not-allowed">
+                          Previous
+                        </span>
+                      )}
 
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
-                  <button
-                    type="button"
-                    key={pageNum}
-                    onClick={() => {
-                      setCurrentPage(pageNum);
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    className={`w-10 h-10 flex items-center justify-center text-xs font-sans font-bold transition-all cursor-pointer ${
-                      safePage === pageNum
-                        ? 'bg-[#131312] text-white border-b-2 border-[#D85A30]'
-                        : 'bg-white border border-black/15 text-[#131312] hover:bg-[#FAF9F6] hover:text-[#D85A30]'
-                    }`}
-                  >
-                    {pageNum}
-                  </button>
-                ))}
+                      {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+                        <Link
+                          key={pageNum}
+                          href={buildPageHref(pageNum)}
+                          aria-current={safePage === pageNum ? 'page' : undefined}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setCurrentPage(pageNum);
+                            window.history.replaceState(null, '', buildPageHref(pageNum));
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }}
+                          className={`w-10 h-10 flex items-center justify-center text-xs font-sans font-bold transition-all ${
+                            safePage === pageNum
+                              ? 'bg-[#131312] text-white border-b-2 border-[#D85A30]'
+                              : 'bg-white border border-black/15 text-[#131312] hover:bg-[#FAF9F6] hover:text-[#D85A30]'
+                          }`}
+                        >
+                          {pageNum}
+                        </Link>
+                      ))}
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCurrentPage((prev) => Math.min(prev + 1, totalPages));
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  disabled={safePage === totalPages}
-                  className="min-h-10 px-4 py-2 bg-white border border-black/15 text-xs font-sans font-bold uppercase tracking-wider text-[#131312] disabled:opacity-40 hover:bg-[#FAF9F6] hover:text-[#D85A30] transition-colors cursor-pointer disabled:cursor-not-allowed"
-                >
-                  Next
-                </button>
-              </div>
+                      {safePage < totalPages ? (
+                        <Link
+                          href={buildPageHref(safePage + 1)}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setCurrentPage(safePage + 1);
+                            window.history.replaceState(null, '', buildPageHref(safePage + 1));
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }}
+                          className="min-h-10 px-4 py-2 bg-white border border-black/15 text-xs font-sans font-bold uppercase tracking-wider text-[#131312] hover:bg-[#FAF9F6] hover:text-[#D85A30] transition-colors inline-flex items-center"
+                        >
+                          Next
+                        </Link>
+                      ) : (
+                        <span className="min-h-10 px-4 py-2 bg-white border border-black/15 text-xs font-sans font-bold uppercase tracking-wider text-[#131312] opacity-40 inline-flex items-center cursor-not-allowed">
+                          Next
+                        </span>
+                      )}
+                    </>
+                  );
+                })()}
+              </nav>
             )}
           </div>
         )}

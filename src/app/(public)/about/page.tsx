@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ShieldCheck, CheckCircle2, Award, Phone, FileCheck, ShieldAlert, Factory, Wrench, Flame, Truck, Anchor, Building2, HardHat, Warehouse } from 'lucide-react';
 import type { Metadata } from 'next';
 import { connectToDatabase } from '@/lib/mongoose';
+import { Category } from '@/models/Category';
 import { SiteSettings } from '@/models/SiteSettings';
 import TrackedLink from '@/components/analytics/TrackedLink';
 import { buildPublicSiteInfo, DEFAULT_SITE_INFO, SITE_URL } from '@/lib/site-config';
@@ -28,7 +29,10 @@ export const dynamic = 'force-dynamic';
 
 export default async function AboutPage() {
   await connectToDatabase();
-  const settings = await SiteSettings.find().lean();
+  const [settings, categories] = await Promise.all([
+    SiteSettings.find().lean(),
+    Category.find({ status: 'active' }).sort({ sortOrder: 1 }).select('_id name slug').lean(),
+  ]);
   const settingsMap: Record<string, string> = {};
   for (const s of settings) {
     settingsMap[s.settingKey] = s.settingValue;
@@ -478,6 +482,36 @@ export default async function AboutPage() {
           ))}
         </div>
       </section>
+
+      {/* Explore Machinery Categories Strip */}
+      {categories.length > 0 && (
+        <section className="py-12 bg-[#FAF9F6] text-[#131312] border-t border-black/10">
+          <nav aria-label="Equipment categories" className="section-container">
+            <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
+              <div>
+                <p className="label-tech text-[#D85A30]">Our Product Lines</p>
+                <h2 className="heading-section font-black uppercase mt-1">
+                  Explore Manufactured &amp; Supplied Categories
+                </h2>
+              </div>
+              <Link href="/products" className="text-xs font-bold uppercase tracking-wider text-[#D85A30] hover:underline">
+                View All Equipment →
+              </Link>
+            </div>
+            <div className="flex flex-wrap gap-2.5">
+              {categories.map((cat) => (
+                <Link
+                  key={String(cat._id)}
+                  href={`/products/category/${cat.slug}`}
+                  className="bg-white border border-black/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#131312] hover:border-[#D85A30] hover:text-[#D85A30] transition-colors"
+                >
+                  {cat.name}
+                </Link>
+              ))}
+            </div>
+          </nav>
+        </section>
+      )}
 
       {/* Bottom CTA Banner */}
       <section className="bg-[#1A1A18] text-white py-14 sm:py-16 border-t border-[#2A2A28] relative overflow-hidden">

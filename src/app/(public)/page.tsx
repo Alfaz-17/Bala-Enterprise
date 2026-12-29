@@ -314,6 +314,21 @@ export default async function HomePage() {
             </Link>
           </div>
 
+          {/* Static Crawlable Category Pills */}
+          {categories.length > 0 && (
+            <nav aria-label="Product categories" className="flex flex-wrap gap-2 mb-8">
+              {categories.map((cat) => (
+                <Link
+                  key={cat._id}
+                  href={`/products/category/${cat.slug}`}
+                  className="px-3.5 py-1.5 bg-white border border-black/10 text-xs font-bold uppercase tracking-wider text-[#131312] hover:border-[#D85A30] hover:text-[#D85A30] transition-colors"
+                >
+                  {cat.name}
+                </Link>
+              ))}
+            </nav>
+          )}
+
           {/* Grid Layout (2 Columns on Mobile) */}
           <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 lg:gap-8">
             {products.length === 0 ? (

@@ -1,7 +1,12 @@
 import Image from 'next/image';
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import FactoryGallery from '@/components/public/FactoryGallery';
-import { PlayCircle } from 'lucide-react';
+import { PlayCircle, ArrowRight } from 'lucide-react';
+import { connectToDatabase } from '@/lib/mongoose';
+import { Category } from '@/models/Category';
+import { Project } from '@/models/Project';
+import { Product } from '@/models/Product';
 
 export const metadata: Metadata = {
   title: 'Workshop & Factory Photos | Bala Enterprise',
@@ -12,7 +17,18 @@ export const metadata: Metadata = {
   },
 };
 
+export const dynamic = 'force-dynamic';
+
 export default async function FactoryTourPage() {
+  await connectToDatabase();
+  const [categories, projects] = await Promise.all([
+    Category.find({ status: 'active' }).sort({ sortOrder: 1 }).select('_id name slug').lean(),
+    Project.find({ status: 'active' })
+      .populate({ path: 'product', select: 'name slug', model: Product })
+      .sort({ completedDate: -1, createdAt: -1 })
+      .limit(12)
+      .lean(),
+  ]);
   const breadcrumbSchema = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -181,6 +197,81 @@ export default async function FactoryTourPage() {
       <div className="relative z-10">
         <FactoryGallery />
       </div>
+
+      {/* Case Study Installations & Equipment Links */}
+      {projects.length > 0 && (
+        <section className="section-container py-12 relative z-10 border-t border-black/10">
+          <p className="label-tech text-[#D85A30]">Installed Machinery</p>
+          <h2 className="heading-section font-black uppercase mt-1 mb-6">
+            Client Installations &amp; Projects
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {projects.map((proj) => {
+              const projProd =
+                proj.product && typeof proj.product === 'object' && 'slug' in proj.product
+                  ? (proj.product as unknown as { name: string; slug: string })
+                  : undefined;
+              return (
+                <article
+                  key={String(proj._id)}
+                  className="bg-white border border-black/10 p-6 flex flex-col justify-between gap-4 shadow-xs"
+                >
+                  <div className="space-y-2">
+                    {proj.location && (
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#D85A30] block">
+                        {proj.location}
+                      </span>
+                    )}
+                    <h3 className="font-heading text-base font-bold text-[#131312]">
+                      <Link href={`/projects/${proj.slug}`} className="hover:text-[#D85A30] transition-colors">
+                        {proj.title}
+                      </Link>
+                    </h3>
+                    {proj.description && (
+                      <p className="text-xs text-[#131312]/70 line-clamp-2">{proj.description}</p>
+                    )}
+                  </div>
+                  <div className="pt-3 border-t border-black/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <Link
+                      href={`/projects/${proj.slug}`}
+                      className="font-bold uppercase tracking-wider text-[#D85A30] inline-flex items-center gap-1 hover:underline"
+                    >
+                      View Case Study <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                    {projProd && (
+                      <Link
+                        href={`/products/${projProd.slug}`}
+                        className="font-semibold text-[#131312]/80 hover:text-[#D85A30] hover:underline"
+                      >
+                        {projProd.name}
+                      </Link>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Equipment Categories Internal Links */}
+      {categories.length > 0 && (
+        <nav aria-label="Equipment categories" className="section-container pb-14 pt-6 relative z-10 border-t border-black/10">
+          <p className="label-tech text-[#D85A30] mb-1">Explore Our Catalog</p>
+          <h2 className="font-heading text-lg font-black uppercase mb-4">Browse Machinery by Category</h2>
+          <div className="flex flex-wrap gap-2.5">
+            {categories.map((cat) => (
+              <Link
+                key={String(cat._id)}
+                href={`/products/category/${cat.slug}`}
+                className="bg-white border border-black/10 px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-[#131312] hover:border-[#D85A30] hover:text-[#D85A30] transition-colors"
+              >
+                {cat.name}
+              </Link>
+            ))}
+          </div>
+        </nav>
+      )}
     </div>
   );
 }

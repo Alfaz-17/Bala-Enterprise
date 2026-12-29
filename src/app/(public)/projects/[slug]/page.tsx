@@ -1,4 +1,5 @@
 import { connectToDatabase } from '@/lib/mongoose';
+import { Category } from '@/models/Category';
 import { Project } from '@/models/Project';
 import { ProjectImage } from '@/models/ProjectImage';
 import ImageGallery from '@/components/public/ImageGallery';
@@ -17,7 +18,11 @@ async function getProjectDetails(slug: string) {
   await connectToDatabase();
 
   const project = await Project.findOne({ slug, status: 'active' })
-    .populate('product', 'name slug')
+    .populate({
+      path: 'product',
+      select: 'name slug category',
+      populate: { path: 'category', select: 'name slug', model: Category },
+    })
     .lean();
 
   if (!project) return null;
@@ -29,7 +34,11 @@ async function getProjectDetails(slug: string) {
 
   const populatedProduct =
     project.product && typeof project.product === 'object' && 'name' in project.product
-      ? (project.product as unknown as { name: string; slug: string })
+      ? (project.product as unknown as {
+          name: string;
+          slug: string;
+          category?: { name?: string; slug?: string };
+        })
       : undefined;
 
   return {
@@ -39,6 +48,10 @@ async function getProjectDetails(slug: string) {
       ? {
           name: populatedProduct.name,
           slug: populatedProduct.slug,
+          category:
+            populatedProduct.category?.slug && populatedProduct.category?.name
+              ? { name: populatedProduct.category.name, slug: populatedProduct.category.slug }
+              : undefined,
         }
       : undefined,
     images: images.map((img) => ({
@@ -211,6 +224,14 @@ export default async function ProjectDetailPage({ params }: PageProps) {
                       >
                         {project.product.name}
                       </Link>
+                      {project.product.category && (
+                        <Link
+                          href={`/products/category/${project.product.category.slug}`}
+                          className="text-xs text-[#1A1A18]/70 hover:text-[#D85A30] hover:underline mt-1 block"
+                        >
+                          Category: {project.product.category.name} →
+                        </Link>
+                      )}
                     </div>
                   </li>
                 )}

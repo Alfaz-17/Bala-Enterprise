@@ -1,5 +1,6 @@
 import { connectToDatabase } from '@/lib/mongoose';
 import { BlogPost } from '@/models/BlogPost';
+import { Category } from '@/models/Category';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Calendar, ArrowRight } from 'lucide-react';
@@ -32,7 +33,10 @@ async function getBlogPosts() {
 }
 
 export default async function BlogIndexPage() {
-  const posts = await getBlogPosts();
+  const [posts, categories] = await Promise.all([
+    getBlogPosts(),
+    Category.find({ status: 'active' }).sort({ sortOrder: 1 }).select('_id name slug').lean(),
+  ]);
 
   const breadcrumbSchema = {
     '@context': 'https://schema.org',
@@ -161,6 +165,24 @@ export default async function BlogIndexPage() {
               </div>
             ))}
           </div>
+        )}
+
+        {categories.length > 0 && (
+          <nav aria-label="Equipment categories" className="border-t border-black/10 pt-8 pb-4">
+            <p className="label-tech text-[#D85A30] mb-1">Machinery Directory</p>
+            <h2 className="font-heading text-lg font-black uppercase mb-4">Explore Equipment Categories</h2>
+            <div className="flex flex-wrap gap-2.5">
+              {categories.map((cat) => (
+                <Link
+                  key={String(cat._id)}
+                  href={`/products/category/${cat.slug}`}
+                  className="bg-white border border-black/10 px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-[#131312] hover:border-[#D85A30] hover:text-[#D85A30] transition-colors"
+                >
+                  {cat.name}
+                </Link>
+              ))}
+            </div>
+          </nav>
         )}
       </div>
     </div>

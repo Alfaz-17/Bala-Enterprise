@@ -16,7 +16,7 @@ export default async function PublicLayout({
       <div className="flex-1 flex flex-col">
         {children}
       </div>
-      <Footer initialSiteInfo={siteInfo} />
+      <Footer initialSiteInfo={siteInfo} initialCategories={categories} />
       <Toaster 
         position="top-center" 
         toastOptions={{
