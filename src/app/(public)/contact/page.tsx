@@ -125,6 +125,7 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
       details: email,
       sub: 'Replies within 24 business hours',
       href: `mailto:${email}`,
+      trackingType: 'email' as const,
     },
     {
       icon: <MapPin className="h-5 w-5 text-[#D85A30]" />,
@@ -348,6 +349,7 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
                               trackingType={detail.trackingType}
                               trackingSource="contact-page"
                               trackingPhone={detail.trackingType === 'phone' ? phoneLink : undefined}
+                              trackingEmail={detail.trackingType === 'email' ? email : undefined}
                               target={detail.href.startsWith('http') ? '_blank' : undefined}
                               rel={detail.href.startsWith('http') ? 'noopener noreferrer' : undefined}
                               className="block text-sm font-bold text-[#D85A30] hover:underline break-words"

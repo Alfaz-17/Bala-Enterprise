@@ -9,6 +9,7 @@ import { Category } from '@/models/Category';
 import { Product } from '@/models/Product';
 import { ProductImage } from '@/models/ProductImage';
 import ProductCard from '@/components/public/ProductCard';
+import TrackedLink from '@/components/analytics/TrackedLink';
 import { buildPageSeoTitle, buildSafeCategorySeoDescription, safeJsonLd } from '@/lib/seo';
 import {
   buildProductSeoEnrichment,
@@ -284,20 +285,26 @@ export default async function CategoryPage({ params }: PageProps) {
                 >
                   Request {category.name} Quote
                 </Link>
-                <a
+                <TrackedLink
                   href={whatsappUrl}
+                  trackingType="whatsapp"
+                  trackingSource={`category:${category.slug}`}
+                  trackingProductName={category.name}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="border border-white/30 bg-white/5 px-5 py-3 text-xs font-bold uppercase tracking-wider text-white hover:bg-white/15 transition-colors"
                 >
                   WhatsApp Sales Desk
-                </a>
-                <a
+                </TrackedLink>
+                <TrackedLink
                   href={`tel:${siteInfo.phone}`}
+                  trackingType="phone"
+                  trackingSource={`category:${category.slug}`}
+                  trackingPhone={siteInfo.phone}
                   className="border border-white/20 px-5 py-3 text-xs font-bold uppercase tracking-wider text-white/85 hover:text-white transition-colors"
                 >
                   Call {siteInfo.phoneDisplay}
-                </a>
+                </TrackedLink>
               </div>
             </div>
 

@@ -86,6 +86,7 @@ export default function EnquiryForm({
   const [city, setCity] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [message, setMessage] = useState(defaultMessage);
+  const [honeypot, setHoneypot] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [submittedSummary, setSubmittedSummary] = useState<{
@@ -175,6 +176,7 @@ export default function EnquiryForm({
               ? `${finalMessage} (Qty: ${cleanQty})`
               : finalMessage,
           sourcePage,
+          _hp: honeypot || undefined,
         }),
       });
 
@@ -321,6 +323,17 @@ export default function EnquiryForm({
         noValidate
         className="p-5 sm:p-7 space-y-4 font-sans text-left text-[#131312]"
       >
+        {/* Honeypot anti-spam trap (hidden from real users) */}
+        <input
+          type="text"
+          name="_hp"
+          value={honeypot}
+          onChange={(e) => setHoneypot(e.target.value)}
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+          className="sr-only"
+        />
         {error && (
           <div
             role="alert"
@@ -590,7 +603,11 @@ export default function EnquiryForm({
             <span>{loading ? 'Sending Request...' : submitLabel}</span>
           </button>
           <p className="text-[11px] text-center text-[#131312]/60">
-            No spam. 100% GST invoice available · Direct response from our Bhavnagar factory.
+            By submitting, you agree to our{' '}
+            <Link href="/privacy-policy" className="underline hover:text-[#D85A30]">
+              Privacy Policy
+            </Link>
+            . 100% GST invoice available · Direct response from our Bhavnagar factory.
           </p>
         </div>
       </form>

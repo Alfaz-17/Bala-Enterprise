@@ -8,6 +8,7 @@ import { createProductSchema } from '@/lib/validations';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/app/api/auth/[...nextauth]/route';
 import { revalidatePath } from 'next/cache';
+import { buildNormalizedProductSearchConditions } from '@/lib/search-utils';
 import {
   successResponse,
   createdResponse,
@@ -45,14 +46,7 @@ export async function GET(request: NextRequest) {
         .lean();
       const matchingCategoryIds = matchingCategories.map((c) => c._id);
 
-      filter.$or = [
-        { name: { $regex: escaped, $options: 'i' } },
-        { modelNumber: { $regex: escaped, $options: 'i' } },
-        { capacity: { $regex: escaped, $options: 'i' } },
-        { brand: { $regex: escaped, $options: 'i' } },
-        { shortDescription: { $regex: escaped, $options: 'i' } },
-        ...(matchingCategoryIds.length ? [{ category: { $in: matchingCategoryIds } }] : []),
-      ];
+      filter.$or = buildNormalizedProductSearchConditions(search, matchingCategoryIds);
     }
 
     let includeInactive = false;

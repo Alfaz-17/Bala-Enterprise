@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { MapPin, Phone, Mail, ArrowUpRight } from 'lucide-react';
-import { trackPhoneClick } from '@/lib/analytics';
+import { trackEmailClick, trackPhoneClick } from '@/lib/analytics';
 import { buildPublicSiteInfo, type PublicSiteInfo } from '@/lib/site-config';
 
 interface FooterProps {
@@ -227,7 +227,11 @@ export default function Footer({ initialSiteInfo }: FooterProps) {
                 </a>
               </li>
               <li>
-                <a href={`mailto:${siteInfo.email}`} className="flex items-center gap-3 hover:text-[#D85A30] transition-colors">
+                <a
+                  href={`mailto:${siteInfo.email}`}
+                  onClick={() => trackEmailClick({ email: siteInfo.email, sourcePage: 'footer' })}
+                  className="flex items-center gap-3 hover:text-[#D85A30] transition-colors"
+                >
                   <Mail className="h-4 w-4 text-[#D85A30] shrink-0" />
                   <span>{siteInfo.email}</span>
                 </a>
@@ -235,6 +239,11 @@ export default function Footer({ initialSiteInfo }: FooterProps) {
             </ul>
           </div>
         </div>
+
+        {/* Independent Supplier & Trademark Notice */}
+        <p className="mt-6 text-[11px] leading-relaxed text-white/45 border-b border-white/10 pb-4">
+          Brand names, model series codes (such as CD1, PA, KCD, DHS, HHBB, JSW), and equipment trademarks belong to their respective owners and are referenced strictly for technical compatibility and spare-part identification.
+        </p>
 
         {/* Footer Copyright */}
         <div className="mt-8 pt-4 flex flex-col sm:flex-row justify-between items-start sm:items-center text-[10px] sm:text-xs font-sans text-white/50 gap-4">

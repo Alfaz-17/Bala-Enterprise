@@ -187,6 +187,8 @@ export default async function HomePage() {
         <div className="absolute inset-0 z-0 overflow-hidden">
           <video
             src="/hero.webm"
+            poster="/Images_Factory/inside_factory.png"
+            preload="metadata"
             autoPlay
             loop
             muted

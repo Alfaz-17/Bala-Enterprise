@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 
 import ProductCard from './ProductCard';
+import { normalizeModelKey } from '@/lib/search-utils';
 
 interface CategoryData {
   _id: string;
@@ -119,9 +120,13 @@ export default function ProductListing({
           catName,
         ]
           .filter(Boolean)
-          .join(' ')
-          .toLowerCase();
-        if (!haystack.includes(q)) {
+          .join(' ');
+        const normHaystack = normalizeModelKey(haystack);
+        const normQuery = normalizeModelKey(q);
+        if (
+          !haystack.toLowerCase().includes(q) &&
+          !(normQuery.length >= 2 && normHaystack.includes(normQuery))
+        ) {
           return false;
         }
       }
@@ -160,9 +165,13 @@ export default function ProductListing({
 
   const renderCategoryButtons = () => (
     <div className="flex flex-col gap-1.5">
-      <button
-        type="button"
-        onClick={() => handleCategorySelect('')}
+      <Link
+        href="/products"
+        onClick={() => {
+          setActiveCategory('');
+          setCurrentPage(1);
+          setMobileFilterOpen(false);
+        }}
         className={`w-full px-4 py-3 text-left font-sans text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-between cursor-pointer ${
           activeCategory === ''
             ? 'bg-[#131312] text-white border-l-4 border-[#D85A30]'
@@ -173,16 +182,16 @@ export default function ProductListing({
         <ChevronRight
           className={`w-3.5 h-3.5 ${activeCategory === '' ? 'text-[#D85A30]' : 'opacity-0'}`}
         />
-      </button>
+      </Link>
 
       {categories.map((cat) => {
         const isActive = activeCategory === cat.slug;
         const count = categoryCounts.get(cat.slug) || 0;
         return (
-          <button
-            type="button"
+          <Link
             key={cat._id}
-            onClick={() => handleCategorySelect(cat.slug)}
+            href={`/products/category/${cat.slug}`}
+            onClick={() => setMobileFilterOpen(false)}
             className={`w-full px-4 py-3 text-left font-sans text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-between cursor-pointer ${
               isActive
                 ? 'bg-[#131312] text-white border-l-4 border-[#D85A30]'
@@ -195,7 +204,7 @@ export default function ProductListing({
             <ChevronRight
               className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[#D85A30]' : 'opacity-0'}`}
             />
-          </button>
+          </Link>
         );
       })}
     </div>

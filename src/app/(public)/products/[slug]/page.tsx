@@ -4,6 +4,7 @@ import { ProductImage } from '@/models/ProductImage';
 import ImageGallery from '@/components/public/ImageGallery';
 import ProductCard from '@/components/public/ProductCard';
 import ProductQuoteModal from '@/components/public/ProductQuoteModal';
+import TrackedLink from '@/components/analytics/TrackedLink';
 import EnquiryForm from '@/components/public/EnquiryForm';
 import Link from 'next/link';
 import type { Metadata } from 'next';
@@ -34,14 +35,19 @@ async function getProductDetails(slug: string) {
   const usedAltTexts = new Set<string>();
   const enrichment = buildProductSeoEnrichment(product);
 
+  const populatedCategory =
+    product.category && typeof product.category === 'object' && 'name' in product.category
+      ? (product.category as unknown as { _id: unknown; name: string; slug: string })
+      : undefined;
+
   return {
     ...product,
     _id: String(product._id),
-    category: product.category
+    category: populatedCategory
       ? {
-          name: (product.category as { name: string }).name,
-          slug: (product.category as { slug: string }).slug,
-          _id: String((product.category as { _id: unknown })._id),
+          name: populatedCategory.name,
+          slug: populatedCategory.slug,
+          _id: String(populatedCategory._id),
         }
       : undefined,
     images: images.map((img, index) => {
@@ -504,20 +510,26 @@ export default async function ProductDetailPage({ params }: PageProps) {
                       whatsappNumber={siteInfo.whatsapp}
                     />
                   </div>
-                  <a
+                  <TrackedLink
                     href={whatsappDirectUrl}
+                    trackingType="whatsapp"
+                    trackingSource={`product:${product.slug}`}
+                    trackingProductName={seo.cleanName}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="min-h-12 inline-flex items-center justify-center bg-green-700 hover:bg-green-800 px-4 sm:px-5 py-3 text-xs font-bold uppercase tracking-wider text-white transition-colors"
                   >
                     WhatsApp Quote
-                  </a>
-                  <a
+                  </TrackedLink>
+                  <TrackedLink
                     href={`tel:${siteInfo.phone}`}
+                    trackingType="phone"
+                    trackingSource={`product:${product.slug}`}
+                    trackingPhone={siteInfo.phone}
                     className="min-h-12 inline-flex items-center justify-center border border-black/20 bg-[#FAF9F6] hover:border-[#D85A30] px-4 sm:px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#131312] transition-colors"
                   >
                     Call {siteInfo.phoneDisplay}
-                  </a>
+                  </TrackedLink>
                 </div>
               </div>
 

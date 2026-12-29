@@ -11,6 +11,34 @@ import {
   errorResponse,
 } from '@/lib/api-response';
 
+// In-memory sliding-window rate limiter per client IP (max 10 submissions per 10 min)
+const RATE_WINDOW_MS = 10 * 60 * 1000;
+const RATE_MAX_REQUESTS = 10;
+const enquiryRateStore = new Map<string, number[]>();
+
+function isRateLimited(ipKey: string): boolean {
+  const now = Date.now();
+  const timestamps = (enquiryRateStore.get(ipKey) || []).filter(
+    (ts) => now - ts < RATE_WINDOW_MS
+  );
+  if (timestamps.length >= RATE_MAX_REQUESTS) {
+    enquiryRateStore.set(ipKey, timestamps);
+    return true;
+  }
+  timestamps.push(now);
+  enquiryRateStore.set(ipKey, timestamps);
+
+  // Prevent unbounded memory growth across long-lived server instances
+  if (enquiryRateStore.size > 1000) {
+    for (const [key, list] of enquiryRateStore.entries()) {
+      if (list.every((ts) => now - ts >= RATE_WINDOW_MS)) {
+        enquiryRateStore.delete(key);
+      }
+    }
+  }
+  return false;
+}
+
 /**
  * GET /api/enquiries
  * List all enquiries with optional status filter (admin).
@@ -44,18 +72,42 @@ export async function GET(request: NextRequest) {
 /**
  * POST /api/enquiries
  * Public endpoint — contact form / "Request Quote" submissions.
+ * Protected with honeypot detection + IP rate limiting.
  */
 export async function POST(request: NextRequest) {
   try {
-    await connectToDatabase();
+    const clientIp =
+      request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      request.headers.get('x-real-ip') ||
+      'unknown';
+
+    if (clientIp !== 'unknown' && isRateLimited(clientIp)) {
+      return errorResponse(
+        'Too many enquiry attempts. Please wait a few minutes or call our sales team directly.',
+        'RATE_LIMITED',
+        429
+      );
+    }
+
     const body = await request.json();
+
+    // Silent honeypot reject so automated bots think submission succeeded without storing spam
+    if (typeof body?._hp === 'string' && body._hp.trim().length > 0) {
+      return createdResponse({
+        message: 'Enquiry submitted successfully',
+        enquiryId: 'accepted',
+      });
+    }
+
+    await connectToDatabase();
     const parsed = createEnquirySchema.safeParse(body);
 
     if (!parsed.success) {
       return validationError(parsed.error.issues[0].message);
     }
 
-    const { productId, ...rest } = parsed.data;
+    const { productId, _hp, ...rest } = parsed.data;
+    void _hp;
     const validProductId =
       productId && mongoose.Types.ObjectId.isValid(productId)
         ? new mongoose.Types.ObjectId(productId)

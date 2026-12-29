@@ -27,13 +27,18 @@ async function getProjectDetails(slug: string) {
     .select('url sortOrder')
     .lean();
 
+  const populatedProduct =
+    project.product && typeof project.product === 'object' && 'name' in project.product
+      ? (project.product as unknown as { name: string; slug: string })
+      : undefined;
+
   return {
     ...project,
     _id: String(project._id),
-    product: project.product
+    product: populatedProduct
       ? {
-          name: (project.product as { name: string }).name,
-          slug: (project.product as { slug: string }).slug,
+          name: populatedProduct.name,
+          slug: populatedProduct.slug,
         }
       : undefined,
     images: images.map((img) => ({

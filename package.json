@@ -14,6 +14,7 @@
     "seed:blogs": "npx tsx src/scripts/seed-blogs.ts",
     "seo:audit": "node src/scripts/audit-product-seo.mjs",
     "seo:enrich": "npx tsx src/scripts/enrich-catalog-seo.ts",
+    "seo:indexnow": "node src/scripts/submit-indexnow.mjs",
     "products:export": "node src/scripts/export-products-csv.mjs",
     "catalog:correct-categories": "node src/scripts/correct-product-categories.mjs",
     "catalog:merge-duplicates": "node src/scripts/merge-sheet-duplicates.mjs",

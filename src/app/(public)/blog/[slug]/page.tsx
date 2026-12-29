@@ -24,6 +24,7 @@ async function getBlogPostDetails(slug: string) {
     ...post,
     _id: String(post._id),
     publishedAt: post.publishedAt ? post.publishedAt.toISOString() : '',
+    updatedAt: post.updatedAt ? post.updatedAt.toISOString() : '',
   };
 }
 
@@ -87,10 +88,11 @@ export default async function BlogDetailPage({ params }: PageProps) {
     description: post.metaDescription || post.title,
     image: post.featuredImage ? [post.featuredImage] : [],
     datePublished: post.publishedAt,
+    dateModified: post.updatedAt || post.publishedAt,
     author: {
       '@type': 'Organization',
-      name: 'Bala Enterprise',
-      url: SITE_URL,
+      name: 'Bala Enterprise Engineering Team',
+      url: `${SITE_URL}/about`,
     },
     publisher: {
       '@type': 'Organization',
@@ -213,6 +215,25 @@ export default async function BlogDetailPage({ params }: PageProps) {
             />
           </div>
         )}
+
+        {/* Author & Technical Review Attribution (Playbook Part 10 E-E-A-T) */}
+        <div className="mb-8 border border-black/10 bg-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs text-[#131312]/75">
+          <div className="flex items-center gap-2">
+            <User className="h-4 w-4 text-[#D85A30] shrink-0" />
+            <span>
+              Prepared &amp; checked by{' '}
+              <strong className="text-[#131312]">Bala Enterprise Engineering Team</strong> (Bhavnagar GIDC Workshop)
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Calendar className="h-4 w-4 text-[#D85A30] shrink-0" />
+            <span>
+              {post.updatedAt
+                ? `Updated ${new Date(post.updatedAt).toLocaleDateString('en-IN')}`
+                : `Published ${new Date(post.publishedAt).toLocaleDateString('en-IN')}`}
+            </span>
+          </div>
+        </div>
 
         {/* Content */}
         <article className="prose max-w-none text-sm sm:text-base text-[#131312] leading-relaxed whitespace-pre-wrap bg-white/60 p-8 border border-black/10 shadow-sm">

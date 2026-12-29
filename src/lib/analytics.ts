@@ -42,7 +42,7 @@ export function trackPhoneClick(params: {
   phone: string;
   sourcePage: string;
 }): void {
-  trackEvent('click_call', {
+  trackEvent('phone_click', {
     event_category: 'contact',
     method: 'phone',
     phone_number: params.phone,
@@ -54,10 +54,33 @@ export function trackWhatsAppClick(params: {
   sourcePage: string;
   productName?: string;
 }): void {
-  trackEvent('click_whatsapp', {
+  trackEvent('whatsapp_click', {
     event_category: 'contact',
     method: 'whatsapp',
     source_page: params.sourcePage,
     item_name: params.productName,
+  });
+}
+
+export function trackEmailClick(params: {
+  email: string;
+  sourcePage: string;
+}): void {
+  trackEvent('email_click', {
+    event_category: 'contact',
+    method: 'email',
+    email_address: params.email,
+    source_page: params.sourcePage,
+  });
+}
+
+export function trackFileDownload(params: {
+  fileName: string;
+  sourcePage: string;
+}): void {
+  trackEvent('file_download', {
+    event_category: 'engagement',
+    file_name: params.fileName,
+    source_page: params.sourcePage,
   });
 }

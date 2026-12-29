@@ -163,6 +163,7 @@ export const createEnquirySchema = z.object({
     .transform((v) => (v ? v : undefined)),
   message: z.string().trim().min(1, 'Please tell us what you need').max(3000),
   sourcePage: z.string().trim().min(1, 'Source page is required').max(150),
+  _hp: z.string().max(200).optional(),
 });
 
 export const updateEnquiryStatusSchema = z.object({

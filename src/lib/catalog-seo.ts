@@ -4,6 +4,7 @@ import {
   sanitizeTradeIndiaText,
 } from './tradeindia-utils';
 import { trimMetaText } from './seo';
+import { generateAlternateModelCodes } from './search-utils';
 
 export interface FaqEntry {
   question: string;
@@ -839,10 +840,13 @@ export function buildProductSeoEnrichment(product: ProductLikeInput): ProductSeo
     );
   }
 
-  // Ordered IndiaMART-style Product Specification & Trade Information rows
+  const alternateCodes = generateAlternateModelCodes(cleanName, product.modelNumber);
   const indiaMartAttributes: IndiaMartAttribute[] = [
     { label: 'Category', value: categoryName },
     ...(product.modelNumber ? [{ label: 'Model Name / Number', value: product.modelNumber }] : []),
+    ...(alternateCodes.length > 1
+      ? [{ label: 'Alternate Model Codes', value: alternateCodes.join(', ') }]
+      : []),
     ...(capacityLabel ? [{ label: 'Capacity / Rated Load', value: capacityLabel }] : []),
     ...(product.span ? [{ label: 'Span / Width', value: product.span }] : []),
     { label: 'Power Source / Operation', value: powerSource },

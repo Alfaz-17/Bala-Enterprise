@@ -5,7 +5,8 @@ import type { Metadata } from 'next';
 import { connectToDatabase } from '@/lib/mongoose';
 import { SiteSettings } from '@/models/SiteSettings';
 import TrackedLink from '@/components/analytics/TrackedLink';
-import { buildPublicSiteInfo, SITE_URL } from '@/lib/site-config';
+import { buildPublicSiteInfo, DEFAULT_SITE_INFO, SITE_URL } from '@/lib/site-config';
+import { safeJsonLd } from '@/lib/seo';
 
 export const metadata: Metadata = {
   title: 'About Our Factory & Manufacturing Process | Bala Enterprise',
@@ -135,22 +136,69 @@ export default async function AboutPage() {
         '@type': 'ListItem',
         position: 1,
         name: 'Home',
-        item: 'https://www.balaenterprise.in',
+        item: SITE_URL,
       },
       {
         '@type': 'ListItem',
         position: 2,
         name: 'About Us',
-        item: 'https://www.balaenterprise.in/about',
+        item: `${SITE_URL}/about`,
       },
     ],
+  };
+
+  const organizationSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'AboutPage',
+    url: `${SITE_URL}/about`,
+    name: 'About Bala Enterprise',
+    mainEntity: {
+      '@type': 'Organization',
+      '@id': `${SITE_URL}/#organization`,
+      name: 'Bala Enterprise',
+      url: SITE_URL,
+      logo: `${SITE_URL}/logo.png`,
+      taxID: DEFAULT_SITE_INFO.gstin,
+      description:
+        'ISO 9001:2015 certified manufacturer and industrial supplier of overhead cranes, wire rope hoists, electric winches, hand winches, stackers, and hand pallet trucks in Bhavnagar GIDC, Gujarat.',
+      telephone: siteInfo.phone,
+      email: siteInfo.email,
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: siteInfo.address,
+        addressLocality: 'Bhavnagar',
+        addressRegion: 'Gujarat',
+        postalCode: '360041',
+        addressCountry: 'IN',
+      },
+      contactPoint: {
+        '@type': 'ContactPoint',
+        contactType: 'sales',
+        telephone: siteInfo.phone,
+        email: siteInfo.email,
+        areaServed: 'IN',
+        availableLanguage: ['English', 'Hindi', 'Gujarati'],
+      },
+      sameAs: [
+        siteInfo.tradeindiaUrl,
+        siteInfo.indiamartUrl,
+        siteInfo.facebookUrl,
+        siteInfo.instagramUrl,
+        siteInfo.linkedinUrl,
+        siteInfo.youtubeUrl,
+      ].filter(Boolean),
+    },
   };
 
   return (
     <div className="bg-[#F7EBDD] min-h-screen text-[#131312] relative overflow-hidden">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(organizationSchema) }}
       />
       {/* Engineering blueprint dot grid */}
       <div 

@@ -15,10 +15,13 @@ if (!process.env.MONGODB_URI) throw new Error('MONGODB_URI is missing.');
 try {
   await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
   const db = mongoose.connection.db;
-  const [products, imageRows] = await Promise.all([
+  const [products, inactiveRedirected, categories, imageRows] = await Promise.all([
     db.collection('products').find({ status: 'active' }).toArray(),
+    db.collection('products').find({ status: 'inactive', redirectToSlug: { $exists: true, $ne: '' } }).toArray(),
+    db.collection('categories').find({ status: 'active' }).toArray(),
     db.collection('productimages').find({}).toArray(),
   ]);
+
   const imagesByProduct = new Map();
   for (const image of imageRows) {
     const key = String(image.product);
@@ -38,6 +41,32 @@ try {
   const duplicateSlugs = duplicateValues('slug', () => '');
   const duplicateTitles = duplicateValues('seoTitle', (product) => product.name);
   const duplicateDescriptions = duplicateValues('seoDescription', (product) => product.shortDescription || '');
+  const duplicateH1s = duplicateValues('h1', (product) => product.name);
+
+  // Check malformed slugs (spaces, uppercase, trailing hyphens, line breaks)
+  const malformedSlugs = products
+    .filter((p) => !p.slug || /[A-Z\s\r\n]|-$|^-/.test(p.slug))
+    .map((p) => p.slug || String(p._id));
+
+  // Check redirect integrity (Playbook Part 4/5: never chain redirects or point to non-existent targets)
+  const activeSlugSet = new Set(products.map((p) => p.slug));
+  const brokenRedirects = inactiveRedirected
+    .filter((p) => !activeSlugSet.has(p.redirectToSlug))
+    .map((p) => `${p.slug} -> ${p.redirectToSlug}`);
+
+  // Check Category SEO completeness
+  const categoryIssues = categories
+    .map((cat) => {
+      const missing = [];
+      if (!cat.seoTitle?.trim()) missing.push('seoTitle');
+      if (!cat.seoDescription?.trim()) missing.push('seoDescription');
+      if (!cat.h1?.trim()) missing.push('h1');
+      if (!cat.intro?.trim()) missing.push('intro');
+      if (!cat.faqs?.length) missing.push('faqs');
+      return { cat, missing };
+    })
+    .filter((item) => item.missing.length);
+
   const issues = products.map((product) => {
     const images = imagesByProduct.get(String(product._id)) || [];
     const missing = [];
@@ -52,21 +81,37 @@ try {
     if (!(product.h1 || product.name)?.trim()) missing.push('H1');
     if (!product.shortIntro?.trim()) missing.push('intro');
     if (!product.specifications || !Object.keys(product.specifications).length) missing.push('specifications');
-    if (images.length < 3) missing.push(`images (${images.length}/3)`);
+    if (images.length === 0) missing.push('NO IMAGES');
+    else if (images.length < 3) missing.push(`images (${images.length}/3)`);
     if (images.some((image) => !image.altText?.trim() || image.altText.trim().toLowerCase() === product.name.trim().toLowerCase())) missing.push('image alt text');
     if (!product.faqs?.length) missing.push('FAQs');
     return { product, missing };
   }).filter((item) => item.missing.length);
 
-  console.log(`SEO content audit: ${products.length} active products`);
-  console.log(`${issues.length} products need content updates.`);
-  for (const { product, missing } of issues) {
-    console.log(`- ${product.name} (${product.slug}): ${missing.join(', ')}`);
+  console.log(`SEO content audit: ${products.length} active products, ${categories.length} active categories`);
+  console.log(`${issues.length} products have warnings; ${categoryIssues.length} categories have missing SEO fields.`);
+  for (const { cat, missing } of categoryIssues) {
+    console.log(`- [Category] ${cat.name} (${cat.slug}): ${missing.join(', ')}`);
   }
-  console.log(`Duplicate slugs: ${duplicateSlugs.length}; duplicate titles: ${duplicateTitles.length}; duplicate descriptions: ${duplicateDescriptions.length}`);
-  for (const [label, groups] of [['titles', duplicateTitles], ['descriptions', duplicateDescriptions], ['slugs', duplicateSlugs]]) {
+  for (const { product, missing } of issues) {
+    console.log(`- [Product] ${product.name} (${product.slug}): ${missing.join(', ')}`);
+  }
+  console.log(
+    `Duplicates -> slugs: ${duplicateSlugs.length}, titles: ${duplicateTitles.length}, descriptions: ${duplicateDescriptions.length}, H1s: ${duplicateH1s.length}`
+  );
+  console.log(
+    `Technical hygiene -> malformed slugs: ${malformedSlugs.length}, broken redirects: ${brokenRedirects.length}`
+  );
+  for (const [label, groups] of [
+    ['titles', duplicateTitles],
+    ['descriptions', duplicateDescriptions],
+    ['H1s', duplicateH1s],
+    ['slugs', duplicateSlugs],
+  ]) {
     for (const slugs of groups) console.log(`  duplicate ${label}: ${slugs.join(', ')}`);
   }
+  for (const s of malformedSlugs) console.log(`  malformed slug: ${s}`);
+  for (const r of brokenRedirects) console.log(`  broken redirect: ${r}`);
 } finally {
   await mongoose.disconnect();
 }

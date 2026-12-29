@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
 import { Menu, X, Phone, Mail, MapPin, ChevronDown, Search, ArrowRight } from 'lucide-react';
 import Image from 'next/image';
-import { trackPhoneClick } from '@/lib/analytics';
+import { trackEmailClick, trackPhoneClick } from '@/lib/analytics';
 import {
   buildPublicSiteInfo,
   type PublicCategoryNavItem,
@@ -370,6 +370,9 @@ export default function Header({ initialSiteInfo, initialCategories }: HeaderPro
               </a>
               <a
                 href={`mailto:${siteInfo.email}`}
+                onClick={() =>
+                  trackEmailClick({ email: siteInfo.email, sourcePage: 'header-topbar' })
+                }
                 className="hidden min-[540px]:flex items-center gap-1.5 hover:text-[#D85A30] transition-colors text-white/85 font-medium"
               >
                 <Mail className="h-3 w-3 text-[#D85A30]" />
