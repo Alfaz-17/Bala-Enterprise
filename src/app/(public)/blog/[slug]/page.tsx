@@ -2,7 +2,7 @@ import { connectToDatabase } from '@/lib/mongoose';
 import { BlogPost } from '@/models/BlogPost';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Calendar, User } from 'lucide-react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { SITE_URL } from '@/lib/site-config';

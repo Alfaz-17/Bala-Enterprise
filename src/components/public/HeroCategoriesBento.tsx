@@ -1,8 +1,5 @@
-'use client';
-
 import Link from 'next/link';
 import Image from 'next/image';
-import { motion } from 'framer-motion';
 import { ArrowRight, Layers } from 'lucide-react';
 
 interface CategoryItem {
@@ -10,107 +7,45 @@ interface CategoryItem {
   name: string;
   slug: string;
   imageUrl?: string;
+  imageAltText?: string;
+  description?: string;
   sortOrder?: number;
 }
 
-interface HeroCategoriesBentoProps {
-  categories: CategoryItem[];
-}
-
-export default function HeroCategoriesBento({ categories }: HeroCategoriesBentoProps) {
-  // Sort by sortOrder from database (set in admin panel)
-  const sortedCategories = [...categories].sort(
-    (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)
-  );
-
-  const marqueeItems = [...sortedCategories, ...sortedCategories, ...sortedCategories];
+export default function HeroCategoriesBento({ categories }: { categories: CategoryItem[] }) {
+  const sorted = [...categories].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+  if (!sorted.length) return null;
 
   return (
-    <section className="py-16 lg:py-24 bg-[#131312] text-white relative overflow-hidden border-b border-white/10">
-      {/* Blueprint Dot Grid overlay */}
-      <div 
-        className="absolute inset-0 opacity-[0.07] pointer-events-none" 
-        style={{ 
-          backgroundImage: 'radial-gradient(circle at 2px 2px, white 1px, transparent 0)', 
-          backgroundSize: '2rem 2rem' 
-        }} 
-      />
-
-      <div className="section-container relative z-10 mb-12">
-        {/* Section Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-white/10 pb-8">
-          <div className="max-w-2xl">
-            <p className="label-tech mb-3">
-              Categories Showcase
-            </p>
-            <h2 className="heading-section text-white font-black uppercase tracking-tight">
-              Our Machinery <span className="text-[#D85A30] italic font-medium">Line.</span>
-            </h2>
+    <section className="bg-[#FAF9F6] py-12 sm:py-16 lg:py-20 border-b border-black/10">
+      <div className="section-container">
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="label-tech mb-2 text-[#D85A30]">Equipment catalog</p>
+            <h2 className="heading-section font-black text-[#131312]">Browse by category</h2>
+            <p className="mt-2 text-sm sm:text-base text-[#131312]/65">Choose a category to see equipment and specifications.</p>
           </div>
-          
-          <div className="flex items-center gap-4">
-            <Link
-              href="/products"
-              className="group flex items-center gap-2 text-xs font-sans font-bold uppercase tracking-widest text-white/70 hover:text-[#D85A30] transition-colors"
-            >
-              View Full Product List
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-            </Link>
-          </div>
+          <Link href="/products" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#a33e1e] hover:underline">
+            View all products <ArrowRight className="h-4 w-4" />
+          </Link>
         </div>
-      </div>
-
-      {/* Infinite Horizontal Marquee Carousel */}
-      <div className="relative w-full overflow-hidden py-4 select-none">
-        
-        {/* Left & Right Gradient Mask Overlays */}
-        <div className="absolute left-0 top-0 bottom-0 w-20 sm:w-40 bg-gradient-to-r from-[#131312] via-[#131312]/60 to-transparent z-20 pointer-events-none" />
-        <div className="absolute right-0 top-0 bottom-0 w-20 sm:w-40 bg-gradient-to-l from-[#131312] via-[#131312]/60 to-transparent z-20 pointer-events-none" />
-
-        <motion.div
-          className="flex gap-6 sm:gap-8 w-max pl-4"
-          animate={{ x: ["0%", "-33.33%"] }}
-          transition={{
-            x: {
-              repeat: Infinity,
-              repeatType: "loop",
-              duration: 28,
-              ease: "linear",
-            },
-          }}
-        >
-          {marqueeItems.map((cat, index) => {
-            // Use imageUrl from database (uploaded via admin panel)
-            const image = cat.imageUrl || '/logo.png';
-            const isDuplicate = index >= sortedCategories.length;
-
-            return (
-              <Link
-                key={`${cat._id}-${index}`}
-                href={`/products/category/${cat.slug}`}
-                tabIndex={isDuplicate ? -1 : undefined}
-                aria-hidden={isDuplicate ? true : undefined}
-                className="group flex flex-col items-center justify-center p-2 w-36 sm:w-48 md:w-52 h-44 sm:h-56 shrink-0 text-center transition-all duration-300"
-              >
-                {/* Floating Image Preview */}
-                <div className="relative w-full h-32 sm:h-44 flex items-center justify-center transition-transform duration-300 group-hover:scale-110 group-hover:-translate-y-1">
-                  <Image
-                    src={image}
-                    alt={cat.name}
-                    fill
-                    sizes="(max-width: 768px) 140px, 220px"
-                    className="object-contain filter drop-shadow-[0_12px_24px_rgba(0,0,0,0.6)]"
-                  />
-                </div>
-
-                {/* Category Name Label */}
-                <span className="font-heading text-xs sm:text-sm font-black uppercase tracking-wider text-white/90 group-hover:text-[#D85A30] transition-colors leading-tight block truncate mt-2">
-                  {cat.name}
-                </span>
-              </Link>
-            );
-          })}
-        </motion.div>
+        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+          {sorted.map((category) => (
+            <Link key={category._id} href={`/products/category/${category.slug}`}
+              className="group flex flex-col overflow-hidden rounded-lg border border-black/10 bg-white transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D85A30]">
+              <div className="relative aspect-[5/3] bg-[#F3F0EA] flex items-center justify-center overflow-hidden">
+                {category.imageUrl ? (
+                  <Image src={category.imageUrl} alt={category.imageAltText || category.name} fill
+                    sizes="(max-width: 1023px) 50vw, 25vw" className="object-contain p-2 transition-transform duration-300 group-hover:scale-105" />
+                ) : <Layers className="h-9 w-9 text-[#D85A30]/70" aria-hidden="true" />}
+              </div>
+              <div className="flex flex-1 items-center justify-between gap-2 p-3 sm:p-5">
+                <h3 className="font-heading text-sm sm:text-lg font-bold text-[#131312]">{category.name}</h3>
+                <ArrowRight className="h-4 w-4 shrink-0 text-[#D85A30]" aria-hidden="true" />
+              </div>
+            </Link>
+          ))}
+        </div>
       </div>
     </section>
   );

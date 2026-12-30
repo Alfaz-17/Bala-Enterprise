@@ -9,6 +9,7 @@ import {
   DEFAULT_FALLBACK_IMAGE,
   NormalizedTradeIndiaProduct,
   buildTradeIndiaProductUrl,
+  buildDefaultSeoMetadata,
   cleanCapacityValue,
   escapeRegex,
   extractTradeIndiaId,

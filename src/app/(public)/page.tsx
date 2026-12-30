@@ -182,7 +182,7 @@ export default async function HomePage() {
       />
       
       {/* 01. HERO SECTION */}
-      <section className="relative min-h-screen lg:h-screen lg:min-h-[620px] flex items-center bg-[#131312] text-white overflow-hidden border-b border-white/10">
+      <section className="relative min-h-[560px] lg:min-h-[640px] flex items-center bg-[#131312] text-white overflow-hidden border-b border-white/10">
         {/* Loop Video Background */}
         <div className="absolute inset-0 z-0 overflow-hidden">
           <video
@@ -195,7 +195,7 @@ export default async function HomePage() {
             playsInline
             className="w-full h-full object-cover opacity-90 filter brightness-105 contrast-105 pointer-events-none"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#131312]/10 via-[#131312]/25 to-[#131312]/60 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#131312]/90 via-[#131312]/65 to-[#131312]/25 pointer-events-none" />
         </div>
 
         {/* Blueprint Dot Grid */}
@@ -209,21 +209,17 @@ export default async function HomePage() {
 
         {/* Content Container */}
         <div className="relative z-20 w-full max-w-7xl mx-auto px-4 sm:px-8 lg:px-16 pt-24 sm:pt-28 lg:pt-32 pb-14 flex items-center">
-          <div className="max-w-xl text-left space-y-3">
+          <div className="max-w-2xl text-left space-y-4">
             <span className="label-tech !text-[10px] sm:!text-xs tracking-[0.2em] block drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] text-[#D85A30]">
               Bala Enterprise | Bhavnagar, Gujarat
             </span>
             
-            <h1 className="font-heading uppercase text-white font-black tracking-tight text-2xl sm:text-3xl md:text-4xl leading-tight drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)]">
-              Bala Enterprise <br />
-              <span className="text-lg sm:text-xl md:text-2xl block text-white/95 font-semibold normal-case tracking-tight mt-1 mb-1">
-                Cranes, Hoists &amp; Winches
-              </span>
-              <span className="text-[#D85A30] italic font-medium">Built Heavy for Factory Work.</span>
+            <h1 className="font-heading text-white font-black tracking-tight text-4xl sm:text-5xl lg:text-6xl leading-[1.08]">
+              Cranes, Hoists &amp; Winches
             </h1>
             
-            <p className="font-sans text-xs sm:text-sm text-white/90 font-medium leading-relaxed max-w-md drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
-              Manufacturer of overhead cranes, wire rope hoists, electric winches, and stackers across India — with full GST billing.
+            <p className="font-sans text-sm sm:text-lg text-white/85 leading-relaxed max-w-xl">
+              Explore industrial lifting and material handling equipment. Find a product or share your requirements with our team.
             </p>
 
             {/* Quick Search Bar + Popular Category Shortcuts */}
@@ -236,7 +232,7 @@ export default async function HomePage() {
                 href="/contact"
                 className="min-h-11 inline-flex items-center px-5 py-2.5 bg-[#D85A30] text-white text-xs font-sans font-bold uppercase tracking-wider hover:bg-[#c24a24] transition-colors rounded-none shadow-md"
               >
-                Request Price Quote
+                Get Price Quote
               </Link>
               <Link
                 href="/products"
