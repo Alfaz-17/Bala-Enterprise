@@ -7,7 +7,12 @@ import { connectToDatabase } from '@/lib/mongoose';
 import { SiteSettings } from '@/models/SiteSettings';
 import { Category } from '@/models/Category';
 import { Product } from '@/models/Product';
-import { buildPublicSiteInfo, DEFAULT_SITE_INFO, SITE_URL } from '@/lib/site-config';
+import {
+  buildLocalBusinessSchema,
+  buildPublicSiteInfo,
+  SERVICE_AREAS,
+  SITE_URL,
+} from '@/lib/site-config';
 import { buildProductSeoEnrichment } from '@/lib/catalog-seo';
 
 export const metadata: Metadata = {
@@ -156,43 +161,7 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
     description:
       'Request a price quotation or contact Bala Enterprise in Bhavnagar, Gujarat.',
     url: `${SITE_URL}/contact`,
-    mainEntity: {
-      '@type': 'LocalBusiness',
-      '@id': `${SITE_URL}/#organization`,
-      name: 'Bala Enterprise',
-      url: SITE_URL,
-      telephone: phoneDisplay,
-      email: email,
-      taxID: DEFAULT_SITE_INFO.gstin,
-      areaServed: [
-        { '@type': 'City', name: 'Bhavnagar' },
-        { '@type': 'AdministrativeArea', name: 'Gujarat' },
-      ],
-      sameAs: [
-        siteInfo.tradeindiaUrl,
-        siteInfo.indiamartUrl,
-        siteInfo.facebookUrl,
-        siteInfo.instagramUrl,
-        siteInfo.linkedinUrl,
-        siteInfo.youtubeUrl,
-      ].filter(Boolean),
-      openingHoursSpecification: [
-        {
-          '@type': 'OpeningHoursSpecification',
-          dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
-          opens: '09:00',
-          closes: '19:00',
-        },
-      ],
-      address: {
-        '@type': 'PostalAddress',
-        streetAddress: address,
-        addressLocality: 'Bhavnagar',
-        addressRegion: 'Gujarat',
-        postalCode: '360041',
-        addressCountry: 'IN',
-      },
-    },
+    mainEntity: buildLocalBusinessSchema(siteInfo, { includeGeo: true }),
   };
 
   return (
@@ -360,6 +329,25 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
                       </div>
                     </div>
                   ))}
+                </div>
+
+                <div className="bg-white border border-black/10 p-4 space-y-2 shadow-sm">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#131312]/70">
+                    Dispatch &amp; Service Coverage
+                  </h3>
+                  <p className="text-xs text-[#131312]/70">
+                    Regular industrial transport from Bhavnagar GIDC across Gujarat and all major Indian states:
+                  </p>
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {SERVICE_AREAS.map((area) => (
+                      <span
+                        key={area}
+                        className="px-2 py-0.5 bg-[#FAF9F6] border border-black/10 text-[11px] font-semibold text-[#131312]"
+                      >
+                        {area}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>

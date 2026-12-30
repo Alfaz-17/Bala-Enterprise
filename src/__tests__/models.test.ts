@@ -323,6 +323,22 @@ describe('Testimonial model', () => {
     expect(err).not.toBeNull();
     expect(err!.errors.source).toBeDefined();
   });
+
+  it('should accept instagram testimonial source with media, location, and equipment', async () => {
+    const err = await validateDoc(Testimonial, {
+      clientName: 'Vikram Mehta',
+      companyName: 'Mehta Foundry',
+      location: 'Rajkot, Gujarat',
+      equipmentBought: '2 Ton CD1 Wire Rope Hoist',
+      rating: 5,
+      reviewText: 'Smooth lifting and timely Bhavnagar dispatch.',
+      source: 'instagram',
+      mediaType: 'image',
+      mediaUrl: 'https://res.cloudinary.com/demo/image/upload/v1/review.webp',
+      instagramPostUrl: 'https://www.instagram.com/reel/example123/',
+    });
+    expect(err).toBeNull();
+  });
 });
 
 // ---------------------------------------------------------------------------

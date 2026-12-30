@@ -439,6 +439,12 @@ export default function Header({ initialSiteInfo, initialCategories }: HeaderPro
                       >
                         All Products
                       </Link>
+                      <Link
+                        href="/eot-cranes"
+                        className="block px-4 py-2 text-xs font-bold text-[#D85A30] hover:text-white transition-colors border-b border-white/10"
+                      >
+                        EOT Cranes (1T – 50T)
+                      </Link>
                       {categories.map((cat) => (
                         <Link
                           key={cat.slug}
@@ -693,6 +699,13 @@ export default function Header({ initialSiteInfo, initialCategories }: HeaderPro
                       className="block py-2 text-xs font-bold text-white/60 hover:text-[#D85A30] uppercase tracking-wider"
                     >
                       All Products
+                    </Link>
+                    <Link
+                      href="/eot-cranes"
+                      onClick={() => setIsOpen(false)}
+                      className="block py-2 text-xs font-bold text-[#D85A30] hover:text-white transition-colors"
+                    >
+                      EOT Cranes (1T – 50T)
                     </Link>
                     {categories.map((cat) => (
                       <Link

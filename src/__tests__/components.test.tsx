@@ -10,6 +10,9 @@ import QuickEnquiryProvider, {
   OpenQuickEnquiryButton,
   buildInstantEnquiryPayload,
 } from '../components/public/QuickEnquiryProvider';
+import MarkdownArticle from '../components/public/MarkdownArticle';
+import { SEO_BLOG_GUIDES } from '../lib/seo-guides';
+import { buildLocalBusinessSchema, buildPublicSiteInfo, SERVICE_AREAS } from '../lib/site-config';
 
 const mockPush = jest.fn();
 
@@ -372,5 +375,44 @@ describe('Public Layout & UX Components', () => {
       jest.advanceTimersByTime(6000);
     });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('should render MarkdownArticle safely with headings, tables, lists, and links', () => {
+    render(
+      <MarkdownArticle
+        content={`# Guide Heading\n\n## Price Factors\n\n| Model | Capacity |\n|---|---|\n| **CD1 Hoist** | 2 Ton |\n\n- Built in Bhavnagar\n- [Browse EOT Cranes](/eot-cranes)\n- [Ignore Unsafe](javascript:alert(1))`}
+      />
+    );
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Guide Heading' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Price Factors' })).toBeInTheDocument();
+    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(screen.getByText('CD1 Hoist')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Browse EOT Cranes' })).toHaveAttribute(
+      'href',
+      '/eot-cranes'
+    );
+    expect(screen.queryByRole('link', { name: 'Ignore Unsafe' })).not.toBeInTheDocument();
+  });
+
+  it('should expose curated SEO guides and LocalBusiness schema with Gujarat service areas', () => {
+    const slugs = new Set(SEO_BLOG_GUIDES.map((g) => g.slug));
+    expect(slugs.size).toBe(SEO_BLOG_GUIDES.length);
+    expect(SEO_BLOG_GUIDES.length).toBeGreaterThanOrEqual(8);
+    expect(slugs.has('eot-crane-manufacturer-guide-types-and-crane-price')).toBe(true);
+    expect(slugs.has('hand-lift-and-hand-crane-buying-guide')).toBe(true);
+
+    const info = buildPublicSiteInfo({
+      instagram_url: 'https://www.instagram.com/balaenterprise/',
+    });
+    const schema = buildLocalBusinessSchema(info, { includeGeo: true });
+    expect(schema.sameAs).toContain('https://www.instagram.com/balaenterprise/');
+    expect(schema.knowsAbout).toContain('EOT Cranes');
+    const servedCities = schema.areaServed
+      .filter((a) => a['@type'] === 'City')
+      .map((a) => a.name);
+    for (const city of SERVICE_AREAS) {
+      expect(servedCities).toContain(city);
+    }
   });
 });

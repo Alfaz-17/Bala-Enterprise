@@ -79,10 +79,10 @@ export async function generateMetadata({
 
   const defaultTitle =
     pageNum > 1
-      ? `Industrial Cranes & Hoists Catalog - Page ${pageNum} | Bala Enterprise`
-      : 'Industrial Cranes & Hoists Catalog | Bala Enterprise';
+      ? `Cranes, Hoists & Material Handling Gear - Page ${pageNum} | Bala Enterprise`
+      : 'Cranes, Hoists & Material Handling Gear | Bala Enterprise';
   const defaultDescription =
-    'Browse wire rope hoists, chain blocks, stackers, pallet trucks, winches, cranes, and industrial lifting equipment from Bala Enterprise.';
+    'Browse EOT crane equipment, wire rope hoists, electric winches, hand lift pallet trucks, manual stackers, and material handling products by Bala Enterprise.';
 
   return {
     title: defaultTitle,
@@ -245,7 +245,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
               Products <span className="text-[#D85A30] italic font-medium">Catalog.</span>
             </h1>
             <p className="body-text text-white/85 max-w-xl text-xs sm:text-sm leading-relaxed">
-              Search by crane, hoist, winch, or capacity — and request a fast price quote for any model.
+              Search EOT crane equipment, wire rope hoists, hoist winches, hand lift stackers &amp; pallet trucks — and request a fast price quote.
             </p>
           </div>
         </div>
@@ -260,6 +260,12 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
               <span className="text-xs text-[#131312]/60">Specs, price guidance &amp; buying tips</span>
             </div>
             <div className="flex flex-wrap gap-2">
+              <Link
+                href="/eot-cranes"
+                className="px-3 py-1.5 text-xs font-bold uppercase tracking-wider border bg-[#D85A30] text-white border-[#D85A30] hover:bg-[#c24a24] transition-colors"
+              >
+                EOT Cranes (1T – 50T)
+              </Link>
               {categories.map((cat) => (
                 <Link
                   key={cat._id}

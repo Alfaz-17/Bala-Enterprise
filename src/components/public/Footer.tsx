@@ -220,8 +220,20 @@ export default function Footer({ initialSiteInfo, initialCategories }: FooterPro
                 </Link>
               </li>
               <li>
+                <Link href="/eot-cranes" className="hover:text-[#D85A30] transition-colors flex items-center gap-1 group">
+                  <span>EOT Cranes</span>
+                  <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity text-[#D85A30]" />
+                </Link>
+              </li>
+              <li>
                 <Link href="/projects" className="hover:text-[#D85A30] transition-colors flex items-center gap-1 group">
                   <span>Factory Photos</span>
+                  <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity text-[#D85A30]" />
+                </Link>
+              </li>
+              <li>
+                <Link href="/reviews" className="hover:text-[#D85A30] transition-colors flex items-center gap-1 group">
+                  <span>Client Reviews</span>
                   <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity text-[#D85A30]" />
                 </Link>
               </li>

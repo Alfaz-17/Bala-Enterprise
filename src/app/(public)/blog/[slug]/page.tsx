@@ -1,5 +1,8 @@
 import { connectToDatabase } from '@/lib/mongoose';
 import { BlogPost } from '@/models/BlogPost';
+import { SEO_GUIDE_BY_SLUG } from '@/lib/seo-guides';
+import MarkdownArticle from '@/components/public/MarkdownArticle';
+import { OpenQuickEnquiryButton } from '@/components/public/QuickEnquiryProvider';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowLeft, Calendar, User } from 'lucide-react';
@@ -17,14 +20,35 @@ interface PageProps {
 async function getBlogPostDetails(slug: string) {
   await connectToDatabase();
 
-  const post = await BlogPost.findOne({ slug, status: 'published' }).lean();
-  if (!post) return null;
+  const dbPost = await BlogPost.findOne({ slug }).lean();
+  if (dbPost) {
+    if (dbPost.status !== 'published') return null;
+    return {
+      _id: String(dbPost._id),
+      title: dbPost.title,
+      slug: dbPost.slug,
+      content: dbPost.content,
+      featuredImage: dbPost.featuredImage,
+      featuredImageAltText: dbPost.featuredImageAltText,
+      metaDescription: dbPost.metaDescription,
+      publishedAt: dbPost.publishedAt ? dbPost.publishedAt.toISOString() : '',
+      updatedAt: dbPost.updatedAt ? dbPost.updatedAt.toISOString() : '',
+    };
+  }
+
+  const guide = SEO_GUIDE_BY_SLUG.get(slug);
+  if (!guide) return null;
 
   return {
-    ...post,
-    _id: String(post._id),
-    publishedAt: post.publishedAt ? post.publishedAt.toISOString() : '',
-    updatedAt: post.updatedAt ? post.updatedAt.toISOString() : '',
+    _id: `guide-${guide.slug}`,
+    title: guide.title,
+    slug: guide.slug,
+    content: guide.content,
+    featuredImage: guide.featuredImage,
+    featuredImageAltText: guide.featuredImageAltText,
+    metaDescription: guide.metaDescription,
+    publishedAt: guide.publishedAt.toISOString(),
+    updatedAt: guide.publishedAt.toISOString(),
   };
 }
 
@@ -236,8 +260,8 @@ export default async function BlogDetailPage({ params }: PageProps) {
         </div>
 
         {/* Content */}
-        <article className="prose max-w-none text-sm sm:text-base text-[#131312] leading-relaxed whitespace-pre-wrap bg-white/60 p-8 border border-black/10 shadow-sm">
-          {post.content}
+        <article className="bg-white/85 p-6 sm:p-10 border border-black/10 shadow-sm">
+          <MarkdownArticle content={post.content} />
         </article>
 
         {(relatedProducts.length > 0 || relatedCategories.length > 0) && (
@@ -251,16 +275,20 @@ export default async function BlogDetailPage({ params }: PageProps) {
         {/* Quote CTA */}
         <div className="bg-[#131312] text-white border border-white/10 p-8 mt-16 text-center space-y-4 relative overflow-hidden shadow-lg">
           <p className="label-tech text-[#D85A30]">Direct Support</p>
-          <h3 className="heading-section text-white font-black uppercase">Need Technical Advice for Your Factory?</h3>
+          <h3 className="heading-section text-white font-black uppercase">Need Technical Advice or Today&apos;s Price?</h3>
           <p className="body-text text-white/70 max-w-md mx-auto leading-relaxed">
-            Get in touch with our engineering team today for custom crane drawing quotes and price estimates.
+            Share your load capacity and equipment type with our Bhavnagar engineering team for a fast GST price quote.
           </p>
-          <div className="pt-2">
+          <div className="pt-2 flex flex-wrap justify-center gap-3">
+            <OpenQuickEnquiryButton
+              label="Get Instant Quote"
+              className="min-h-12 px-8 py-3.5 bg-[#D85A30] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#c24a24] transition-colors rounded-none shadow-md cursor-pointer"
+            />
             <Link
               href="/contact"
-              className="inline-block px-8 py-3.5 bg-[#D85A30] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#c24a24] transition-colors rounded-none shadow-md"
+              className="min-h-12 inline-flex items-center px-6 py-3.5 border border-white/25 text-white text-xs font-bold uppercase tracking-wider hover:border-white transition-colors"
             >
-              Get Price Quote
+              Full Quote Form
             </Link>
           </div>
         </div>

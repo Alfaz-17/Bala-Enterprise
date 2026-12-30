@@ -137,10 +137,10 @@ export const CATEGORY_SEO_PROFILES: Record<string, CategorySeoProfile> = {
     slug: 'wire-rope-hoist',
     seoTitle: 'Wire Rope Hoist Price India & Manufacturer',
     seoDescription:
-      'Shop CD1, PA mini & heavy electric wire rope hoists from 200 kg to 5 Ton. GST billing & pan-India dispatch from Bala Enterprise, Bhavnagar.',
-    h1: 'Electric Wire Rope Hoists & Mini Hoists',
+      'Shop CD1, PA mini & electric hoist equipment (200 kg to 5 Ton). Wire rope hoists for EOT cranes with GST billing & pan-India dispatch from Bhavnagar.',
+    h1: 'Electric Wire Rope Hoists & Hoist Equipment',
     intro:
-      'Bala Enterprise supplies heavy-duty CD1 wire rope hoists, compact PA-series 220V mini hoists, and multi-function electric hoists engineered for continuous factory, GIDC workshop, and warehouse lifting. Available in capacities from 200 kg up to 5 Ton with reliable electromagnetic fail-safe brakes and copper-wound motors.\n\nWhether you need a portable single-phase 220V mini electric hoist for floor-to-floor shifting or a 415V three-phase CD1 trolley hoist for EOT monorail girders, our Bhavnagar team confirms hook travel, speed, beam flange size, and ready dispatch options with full GST tax invoicing.',
+      'Bala Enterprise supplies heavy-duty CD1 wire rope hoists, compact PA-series 220V mini hoists, and multi-function hoist equipment engineered for continuous EOT crane, GIDC workshop, and warehouse lifting. Available in capacities from 200 kg up to 5 Ton with reliable electromagnetic fail-safe brakes and copper-wound motors.\n\nWhether you need a portable single-phase 220V mini electric hoist for floor-to-floor shifting or a 415V three-phase CD1 trolley hoist for EOT monorail girders, our Bhavnagar team confirms hook travel, speed, beam flange size, and crane/hoist price with full GST tax invoicing.',
     buyingGuide: [
       'Select rated working load (SWL) at least 20-25% above your heaviest daily lift rather than operating continuously at maximum rating.',
       'Choose 220V single-phase PA mini or multi-function hoists for light fabrication floors, and 415V three-phase CD1 wire rope hoists for heavy EOT/I-beam duty.',
@@ -239,12 +239,12 @@ export const CATEGORY_SEO_PROFILES: Record<string, CategorySeoProfile> = {
   },
   'manual-stacker': {
     slug: 'manual-stacker',
-    seoTitle: 'Manual Hydraulic Stacker Price & Supplier',
+    seoTitle: 'Manual Hydraulic Stacker & Hand Lift',
     seoDescription:
-      'Heavy-duty hydraulic manual stackers (1 Ton to 2 Ton) for pallet loading and rack stacking. Adjustable forks, foot pump & pan-India dispatch.',
-    h1: 'Hydraulic Manual Stackers & Lifters',
+      'Heavy-duty manual hydraulic stackers and hand lift machines (1 Ton to 2 Ton) for pallet loading and rack stacking. Adjustable forks & pan-India dispatch.',
+    h1: 'Hydraulic Manual Stackers & Hand Lift Machines',
     intro:
-      'Manual hydraulic stackers from Bala Enterprise deliver cost-effective vertical stacking without batteries or charging infrastructure. Built with reinforced C-channel steel masts, smooth-action hydraulic hand/foot pumps, and lockable polyurethane or nylon steering wheels.\n\nIdeal for Indian godowns, die-handling in plastic/metal moulding shops, and truck loading bays where aisle width is compact and zero-emission operation is preferred.',
+      'Manual hydraulic stackers (widely used as industrial hand lift machines) from Bala Enterprise deliver cost-effective vertical stacking without batteries or charging infrastructure. Built with reinforced C-channel steel masts, smooth-action hydraulic hand/foot pumps, and lockable polyurethane or nylon steering wheels.\n\nIdeal for Indian godowns, die-handling in plastic/metal moulding shops, and truck loading bays where compact material handling products and zero-emission operation are preferred.',
     buyingGuide: [
       'Verify both maximum lift height (typically 1.6m, 2.5m, or 3m) and collapsed mast height to ensure clearance through factory doors.',
       'Confirm load center weight and fork length matching your Euro, wooden, or closed-bottom plastic pallets (straddle-leg stackers are needed for closed pallets).',
@@ -286,12 +286,12 @@ export const CATEGORY_SEO_PROFILES: Record<string, CategorySeoProfile> = {
   },
   'hand-pallet-truck': {
     slug: 'hand-pallet-truck',
-    seoTitle: 'Hydraulic Hand Pallet Truck Price India',
+    seoTitle: 'Hand Pallet Truck & Hand Lift Price',
     seoDescription:
-      'Buy 2.5 Ton & 3 Ton heavy-duty hydraulic hand pallet jacks in India. PU/Nylon wheels, 3-position handle & leak-proof pump by Bala Enterprise.',
-    h1: 'Hydraulic Hand Pallet Trucks (Pallet Jacks)',
+      'Buy 2.5 Ton & 3 Ton heavy-duty hydraulic hand pallet trucks and hand lift jacks in India. PU/Nylon wheels & leak-proof pump by Bala Enterprise.',
+    h1: 'Hydraulic Hand Pallet Trucks (Hand Lift Jacks)',
     intro:
-      'Built for relentless daily horizontal movement across warehouses, factories, and loading docks, Bala Enterprise hand pallet trucks combine high-strength folded steel forks with integrated cast hydraulic pumps and ergonomic 3-position trigger handles.\n\nOur 2500 kg and 3000 kg pallet jacks glide smoothly on tandem load rollers and entry/exit guide rollers, protecting pallet slats and minimizing operator pulling fatigue.',
+      'Built for relentless daily horizontal movement across warehouses, factories, and loading docks, Bala Enterprise hand pallet trucks—one of India’s most trusted manual hand lift material handling products—combine high-strength folded steel forks with integrated cast hydraulic pumps and ergonomic 3-position trigger handles.\n\nOur 2500 kg and 3000 kg pallet jacks glide smoothly on tandem load rollers and entry/exit guide rollers, protecting pallet slats and minimizing operator pulling fatigue.',
     buyingGuide: [
       'Match fork outer width (550 mm narrow for Euro pallets vs 685 mm wide for standard industrial Indian pallets) and 1150 mm fork length.',
       'Select polyurethane (PU) rollers for smooth epoxy/quiet indoor floors, or heavy-duty Nylon wheels for rough concrete and cold/wet environments.',
@@ -427,12 +427,12 @@ export const CATEGORY_SEO_PROFILES: Record<string, CategorySeoProfile> = {
   },
   'hydraulic-floor-crane': {
     slug: 'hydraulic-floor-crane',
-    seoTitle: 'Hydraulic Floor Crane Manufacturer India',
+    seoTitle: 'Hydraulic Floor Crane & Hand Crane',
     seoDescription:
-      'Mobile hydraulic shop & engine floor cranes (500 kg to 2 Ton) with 4-position telescopic boom & foldable legs. Ready stock & India dispatch.',
-    h1: 'Mobile Hydraulic Floor Cranes (Shop Cranes)',
+      'Mobile hydraulic shop floor cranes and manual hand cranes (500 kg to 2 Ton) with 4-position telescopic boom & foldable legs. Ready stock & India dispatch.',
+    h1: 'Mobile Hydraulic Floor Cranes & Hand Cranes',
     intro:
-      'Mobile hydraulic floor cranes from Bala Enterprise allow one technician to lift engines, motors, gearboxes, and heavy components wherever overhead cranes cannot reach. Featuring multi-position telescopic jibs, forged swivel crane hooks, and compact manoeuvrable chassis legs.\n\nIdeal for automotive garages, pump repair workshops, maintenance contractors, and machinery assembly floors needing portable, electricity-free vertical hoisting.',
+      'Mobile hydraulic floor cranes (also known as portable shop cranes or manual hand cranes) from Bala Enterprise allow one technician to lift engines, motors, gearboxes, and heavy components wherever overhead EOT cranes cannot reach. Featuring multi-position telescopic jibs, forged swivel crane hooks, and compact manoeuvrable chassis legs.\n\nIdeal for automotive garages, pump repair workshops, maintenance contractors, and machinery assembly floors needing reliable crane equipment at an economical workshop crane price.',
     buyingGuide: [
       'Check capacity derating across telescopic boom extensions — full rated capacity applies at the shortest boom hole and drops as reach extends.',
       'Measure under-machine clearance against straddle leg height and inner wheel width so the base rolls beneath pallets or machine frames.',
@@ -474,12 +474,12 @@ export const CATEGORY_SEO_PROFILES: Record<string, CategorySeoProfile> = {
   },
   'electric-winch': {
     slug: 'electric-winch',
-    seoTitle: 'Electric Winch & KCD Winch Price India',
+    seoTitle: 'Electric Winch & Hoist Winch Price',
     seoDescription:
-      'Industrial KCD electric winches, clutch construction winches & 12V Jeep winches (500 kg to 6 Ton+). Heavy steel wire rope, 220V/415V & fast quote.',
-    h1: 'Electric Winches, KCD & Recovery Winches',
+      'Industrial KCD hoist winches, clutch construction winches & 12V truck/Jeep recovery winches (500 kg to 6 Ton+). 220V/415V/12V options & fast quote.',
+    h1: 'Electric Winches, Hoist Winches & Recovery Winches',
     intro:
-      'Bala Enterprise manufactures and supplies KCD single/three-phase construction winches, long-spool clutch winches, and high-torque 12V DC recovery Jeep winches covering capacities from 500 kg up to 13,500 lbs (6.1 Ton).\n\nEngineered for steep construction hoists, horizontal hauling, marine slipway pulling, off-road vehicle recovery, and tall multi-floor material lifting with long wire-rope drum storage.',
+      'Bala Enterprise manufactures and supplies KCD single/three-phase construction hoist winches, long-spool clutch winches, and high-torque 12V DC recovery winches for Jeeps and utility trucks covering capacities from 500 kg up to 13,500 lbs (6.1 Ton).\n\nEngineered for steep construction hoists, horizontal hauling, marine slipway pulling, off-road vehicle recovery, and tall multi-floor material lifting with long wire-rope drum storage.',
     buyingGuide: [
       'Separate horizontal pulling force from vertical dead-load lifting capacity — vertical hoisting puts maximum static stress on gearbox and brake.',
       'Select voltage matching site power: 220V Single Phase or 415V Three Phase for KCD/clutch site winches, vs 12V DC battery winches for recovery trucks & jeeps.',
@@ -602,6 +602,46 @@ export const CATEGORY_SEO_PROFILES: Record<string, CategorySeoProfile> = {
         question: 'Can Bala Enterprise supply compatible spare motors and accessories pan-India?',
         answer:
           'Yes, we dispatch industrial crane motors, ventilation fans, and spare accessories from Bhavnagar to industrial buyers across Gujarat and India.',
+      },
+    ],
+  },
+  'eot-crane': {
+    slug: 'eot-crane',
+    seoTitle: 'EOT Crane Manufacturer & Crane Price',
+    seoDescription:
+      'Custom Single & Double Girder EOT cranes (1 Ton to 50 Ton) by Bala Enterprise, Bhavnagar. Factory load tested, GST invoice & pan-India crane dispatch.',
+    h1: 'EOT Cranes (Single & Double Girder Overhead Cranes)',
+    intro:
+      'Bala Enterprise designs and fabricates heavy-duty Single Girder, Double Girder, and Underslung EOT (Electric Overhead Traveling) cranes tailored to your exact workshop span, bay height, and duty cycle from 1 Ton up to 50 Ton.\n\nEach overhead crane assembly is paired with precision-machined end carriages, heavy-duty wire rope hoists or electric chain hoists, and factory load verification before dispatch across Gujarat and India.',
+    buyingGuide: [
+      'Confirm Safe Working Load (1 Ton to 50 Ton), bay span between runway columns, and required hook lifting height.',
+      'Choose Single Girder EOT Cranes for economical 1T–15T bays or Double Girder Box Cranes for heavy 5T–50T high-duty production floors.',
+      'Select control preferences: wired pendant station, wireless radio remote control, and VFD variable-speed soft-start drives.',
+    ],
+    applications: [
+      'Steel rolling mills, fabrication sheds, and heavy engineering bays',
+      'GIDC industrial manufacturing lines and assembly workshops',
+      'Alang marine engineering yards, Foundries, and stone/granite plants',
+      'Power plants, transformer workshops, and logistics terminals',
+    ],
+    keySpecs: {
+      'Capacity Range': '1 Ton to 50 Ton (Custom Engineered)',
+      'Configurations': 'Single Girder, Double Girder & Underslung EOT',
+      'Hoist Integration': 'CD1 Wire Rope Hoist / Heavy Crab Trolley',
+      'Minimum Order Quantity': '1 Complete Crane System',
+      'Dispatch Hub': 'Bhavnagar, Gujarat (Pan-India Delivery)',
+      'Billing & Tax': '18% GST Tax Invoice Included',
+    },
+    faqs: [
+      {
+        question: 'How is EOT crane price calculated for my factory?',
+        answer:
+          'EOT crane price depends on rated tonnage (1T to 50T), crane span width, lifting height, duty class, hoist type, and whether runway rails/DSL busbar are included.',
+      },
+      {
+        question: 'Do you fabricate custom-span EOT cranes in Gujarat?',
+        answer:
+          'Yes, our Bhavnagar GIDC workshop fabricates custom EOT cranes, girders, and end carriages with 100% factory load testing and pan-India dispatch.',
       },
     ],
   },

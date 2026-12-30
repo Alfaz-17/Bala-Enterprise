@@ -6,6 +6,7 @@ import { ProductImage } from '@/models/ProductImage';
 import { BlogPost } from '@/models/BlogPost';
 import { Project } from '@/models/Project';
 import { SITE_URL, toAbsoluteUrl } from '@/lib/site-config';
+import { SEO_BLOG_GUIDES } from '@/lib/seo-guides';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,12 +23,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 1.0,
     },
     {
+      url: `${SITE_URL}/eot-cranes`,
+      changeFrequency: 'weekly',
+      priority: 1.0,
+    },
+    {
       url: `${SITE_URL}/about`,
       changeFrequency: 'monthly',
       priority: 1.0,
     },
     {
       url: `${SITE_URL}/projects`,
+      changeFrequency: 'weekly',
+      priority: 1.0,
+    },
+    {
+      url: `${SITE_URL}/reviews`,
       changeFrequency: 'weekly',
       priority: 1.0,
     },
@@ -69,8 +80,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const [products, categories, blogPosts, projects] = await Promise.all([
       Product.find({ status: 'active' }).select('_id slug updatedAt').lean(),
       Category.find({ status: 'active' }).select('slug updatedAt imageUrl').lean(),
-      BlogPost.find({ status: 'published' })
-        .select('slug featuredImage publishedAt updatedAt')
+      BlogPost.find({})
+        .select('slug status featuredImage publishedAt updatedAt')
         .lean(),
       Project.find({ status: 'active' }).select('slug updatedAt').lean(),
     ]);
@@ -119,18 +130,35 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         };
       });
 
-    const blogRoutes: MetadataRoute.Sitemap = blogPosts
-      .filter((post) => Boolean(post.slug && !/\s/.test(post.slug)))
-      .map((post) => {
-        const featured = post.featuredImage ? toAbsoluteUrl(post.featuredImage) : null;
+    const dbBlogSlugs = new Set(blogPosts.map((post) => post.slug));
+    const blogRoutes: MetadataRoute.Sitemap = [
+      ...blogPosts
+        .filter(
+          (post) =>
+            Boolean(post.slug && !/\s/.test(post.slug)) &&
+            (!('status' in post) || !post.status || post.status === 'published')
+        )
+        .map((post) => {
+          const featured = post.featuredImage ? toAbsoluteUrl(post.featuredImage) : null;
+          return {
+            url: `${SITE_URL}/blog/${encodeURIComponent(post.slug)}`,
+            lastModified: post.updatedAt || post.publishedAt,
+            changeFrequency: 'monthly' as const,
+            priority: 1.0,
+            ...(featured ? { images: [featured] } : {}),
+          };
+        }),
+      ...SEO_BLOG_GUIDES.filter((guide) => !dbBlogSlugs.has(guide.slug)).map((guide) => {
+        const featured = guide.featuredImage ? toAbsoluteUrl(guide.featuredImage) : null;
         return {
-          url: `${SITE_URL}/blog/${encodeURIComponent(post.slug)}`,
-          lastModified: post.updatedAt || post.publishedAt,
-          changeFrequency: 'monthly',
+          url: `${SITE_URL}/blog/${encodeURIComponent(guide.slug)}`,
+          lastModified: guide.publishedAt,
+          changeFrequency: 'monthly' as const,
           priority: 1.0,
           ...(featured ? { images: [featured] } : {}),
         };
-      });
+      }),
+    ];
 
     const projectRoutes: MetadataRoute.Sitemap = projects
       .filter((proj) => Boolean(proj.slug && !/\s/.test(proj.slug)))

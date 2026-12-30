@@ -6,7 +6,7 @@ import { connectToDatabase } from '@/lib/mongoose';
 import { Category } from '@/models/Category';
 import { SiteSettings } from '@/models/SiteSettings';
 import TrackedLink from '@/components/analytics/TrackedLink';
-import { buildPublicSiteInfo, DEFAULT_SITE_INFO, SITE_URL } from '@/lib/site-config';
+import { buildLocalBusinessSchema, buildPublicSiteInfo, SITE_URL } from '@/lib/site-config';
 import { safeJsonLd } from '@/lib/seo';
 
 export const metadata: Metadata = {
@@ -157,24 +157,7 @@ export default async function AboutPage() {
     url: `${SITE_URL}/about`,
     name: 'About Bala Enterprise',
     mainEntity: {
-      '@type': 'Organization',
-      '@id': `${SITE_URL}/#organization`,
-      name: 'Bala Enterprise',
-      url: SITE_URL,
-      logo: `${SITE_URL}/logo.png`,
-      taxID: DEFAULT_SITE_INFO.gstin,
-      description:
-        'ISO 9001:2015 certified manufacturer and industrial supplier of overhead cranes, wire rope hoists, electric winches, hand winches, stackers, and hand pallet trucks in Bhavnagar GIDC, Gujarat.',
-      telephone: siteInfo.phone,
-      email: siteInfo.email,
-      address: {
-        '@type': 'PostalAddress',
-        streetAddress: siteInfo.address,
-        addressLocality: 'Bhavnagar',
-        addressRegion: 'Gujarat',
-        postalCode: '360041',
-        addressCountry: 'IN',
-      },
+      ...buildLocalBusinessSchema(siteInfo, { type: 'Organization' }),
       contactPoint: {
         '@type': 'ContactPoint',
         contactType: 'sales',
@@ -183,14 +166,6 @@ export default async function AboutPage() {
         areaServed: 'IN',
         availableLanguage: ['English', 'Hindi', 'Gujarati'],
       },
-      sameAs: [
-        siteInfo.tradeindiaUrl,
-        siteInfo.indiamartUrl,
-        siteInfo.facebookUrl,
-        siteInfo.instagramUrl,
-        siteInfo.linkedinUrl,
-        siteInfo.youtubeUrl,
-      ].filter(Boolean),
     },
   };
 

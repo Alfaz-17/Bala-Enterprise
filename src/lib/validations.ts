@@ -93,10 +93,40 @@ export const updateProjectSchema = createProjectSchema.partial();
 // ---------------------------------------------------------------------------
 export const createTestimonialSchema = z.object({
   clientName: z.string().min(1, 'Client name is required').max(150),
-  companyName: z.string().max(150).optional(),
+  companyName: z
+    .string()
+    .trim()
+    .max(150)
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+  location: z
+    .string()
+    .trim()
+    .max(120)
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+  equipmentBought: z
+    .string()
+    .trim()
+    .max(160)
+    .optional()
+    .transform((v) => (v ? v : undefined)),
   rating: z.number().int().min(1).max(5),
   reviewText: z.string().min(1, 'Review text is required'),
-  source: z.enum(['google', 'manual', 'indiamart']).optional(),
+  source: z.enum(['google', 'manual', 'indiamart', 'instagram']).optional(),
+  mediaUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+  mediaType: z.enum(['none', 'image', 'video']).optional(),
+  instagramPostUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .optional()
+    .transform((v) => (v ? v : undefined)),
   status: z.enum(['active', 'inactive']).optional(),
 });
 

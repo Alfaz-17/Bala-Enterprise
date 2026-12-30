@@ -15,7 +15,11 @@ import HeroCategoriesBento from '@/components/public/HeroCategoriesBento';
 import HeroSearchBar from '@/components/public/HeroSearchBar';
 import { OpenQuickEnquiryButton } from '@/components/public/QuickEnquiryProvider';
 import type { Metadata } from 'next';
-import { buildPublicSiteInfo, DEFAULT_SITE_INFO, SITE_URL } from '@/lib/site-config';
+import {
+  buildLocalBusinessSchema,
+  buildPublicSiteInfo,
+  SERVICE_AREAS,
+} from '@/lib/site-config';
 
 export const metadata: Metadata = {
   title: 'Bala Enterprise | EOT Crane Manufacturer & Material Handling Equipment India',
@@ -62,7 +66,7 @@ async function getHomePageData() {
     Category.find({ status: 'active' }).sort({ sortOrder: 1 }).limit(50).lean(),
     Product.find({ status: 'active', featured: true }).populate('category', 'name slug').sort({ createdAt: -1 }).limit(6).lean(),
     Project.find({ status: 'active' }).sort({ completedDate: -1, createdAt: -1 }).limit(3).lean(),
-    Testimonial.find({ status: 'active' }).sort({ createdAt: -1 }).limit(4).lean(),
+    Testimonial.find({ status: 'active' }).sort({ createdAt: -1 }).limit(6).lean(),
     SiteSettings.find().lean(),
   ]);
 
@@ -127,52 +131,9 @@ export default async function HomePage() {
   const { categories, products, testimonials, settings } = await getHomePageData();
   const siteInfo = buildPublicSiteInfo(settings);
 
-  const sameAsLinks = [
-    siteInfo.tradeindiaUrl,
-    siteInfo.indiamartUrl,
-    siteInfo.facebookUrl,
-    siteInfo.instagramUrl,
-    siteInfo.linkedinUrl,
-    siteInfo.youtubeUrl,
-  ].filter(Boolean);
-
   const localBusinessSchema = {
     '@context': 'https://schema.org',
-    '@type': 'LocalBusiness',
-    '@id': `${SITE_URL}/#organization`,
-    name: 'Bala Enterprise',
-    url: SITE_URL,
-    logo: `${SITE_URL}/logo.png`,
-    image: `${SITE_URL}/Images_Factory/inside_factory.png`,
-    taxID: DEFAULT_SITE_INFO.gstin,
-    description:
-      'GST certified manufacturer of overhead cranes, wire rope hoists, winches, stackers, pallet trucks, and industrial lifting equipment in Bhavnagar, Gujarat.',
-    telephone: siteInfo.phone,
-    email: siteInfo.email,
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: siteInfo.address,
-      addressLocality: 'Bhavnagar',
-      addressRegion: 'Gujarat',
-      postalCode: '360041',
-      addressCountry: 'IN',
-    },
-    areaServed: [
-      { '@type': 'City', name: 'Bhavnagar' },
-      { '@type': 'AdministrativeArea', name: 'Gujarat' },
-    ],
-    geo: {
-      '@type': 'GeoCoordinates',
-      latitude: '21.752',
-      longitude: '72.1009',
-    },
-    sameAs: sameAsLinks,
-    openingHoursSpecification: [{
-      '@type': 'OpeningHoursSpecification',
-      dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
-      opens: '09:00',
-      closes: '19:00',
-    }],
+    ...buildLocalBusinessSchema(siteInfo, { includeGeo: true }),
   };
 
   return (
@@ -220,7 +181,7 @@ export default async function HomePage() {
             </h1>
             
             <p className="font-sans text-sm sm:text-lg text-white/85 leading-relaxed max-w-xl">
-              Explore industrial lifting and material handling equipment. Find a product or share your requirements with our team.
+              EOT cranes, wire rope hoists, electric winches, hand pallet trucks, and industrial material handling products—built and load-tested in Bhavnagar with 18% GST billing.
             </p>
 
             {/* Quick Search Bar + Popular Category Shortcuts */}
@@ -312,6 +273,12 @@ export default async function HomePage() {
           {/* Static Crawlable Category Pills */}
           {categories.length > 0 && (
             <nav aria-label="Product categories" className="flex flex-wrap gap-2 mb-8">
+              <Link
+                href="/eot-cranes"
+                className="px-3.5 py-1.5 bg-[#131312] border border-[#131312] text-xs font-bold uppercase tracking-wider text-white hover:bg-[#D85A30] hover:border-[#D85A30] transition-colors"
+              >
+                EOT Cranes (1T–50T)
+              </Link>
               {categories.map((cat) => (
                 <Link
                   key={cat._id}
@@ -487,23 +454,68 @@ export default async function HomePage() {
                     <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#D85A30]/20 text-[#D85A30] border border-[#D85A30]/30 flex items-center justify-center font-heading font-black text-xs shrink-0">
                       {test.clientName.charAt(0)}
                     </div>
-                    <div>
-                      <h4 className="font-heading text-xs font-bold text-white uppercase tracking-wider">
-                        {test.clientName}
-                      </h4>
-                      {test.companyName && (
-                        <span className="label-tech !text-[9px] !text-white/60 block mt-0.5">
-                          {test.companyName}
-                        </span>
-                      )}
+                      <div>
+                        <h4 className="font-heading text-xs font-bold text-white uppercase tracking-wider">
+                          {test.clientName}
+                        </h4>
+                        {(test.companyName || test.location || test.equipmentBought) && (
+                          <span className="label-tech !text-[9px] !text-white/60 block mt-0.5">
+                            {[test.companyName, test.location, test.equipmentBought]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                ))}
+            </div>
+
+            <div className="mt-10 text-center">
+              <Link
+                href="/reviews"
+                className="inline-flex items-center gap-2 px-6 py-3 border border-white/25 hover:border-[#D85A30] text-white hover:text-[#D85A30] text-xs font-bold uppercase tracking-wider transition-colors"
+              >
+                <span>View All Client Reviews &amp; Videos</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
             </div>
           </div>
         </section>
       )}
+
+      {/* 07B. GUJARAT GIDC & PAN-INDIA DISPATCH COVERAGE */}
+      <section className="py-10 bg-white text-[#131312] border-t border-black/10">
+        <div className="section-container flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div className="max-w-xl space-y-1">
+            <p className="label-tech text-[#D85A30]">Pan-India Industrial Dispatch</p>
+            <h2 className="font-heading text-lg sm:text-xl font-black uppercase">
+              Material Handling &amp; Crane Supply Across Gujarat &amp; India
+            </h2>
+            <p className="text-xs sm:text-sm text-[#131312]/70">
+              Fast dispatch from our Bhavnagar GIDC workshop to major industrial corridors, or explore our{' '}
+              <Link href="/eot-cranes" className="font-bold text-[#D85A30] hover:underline">
+                EOT Cranes
+              </Link>{' '}
+              and{' '}
+              <Link href="/blog" className="font-bold text-[#D85A30] hover:underline">
+                Buying &amp; Price Guides
+              </Link>
+              .
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-1.5 max-w-md">
+            {SERVICE_AREAS.map((city) => (
+              <span
+                key={city}
+                className="px-2.5 py-1 bg-[#FAF9F6] border border-black/10 text-[11px] font-semibold text-[#131312]/80"
+              >
+                {city}
+              </span>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* 08. SIMPLE BOTTOM QUOTATION CTA */}
       <section className="py-14 sm:py-16 bg-[#F7EBDD] text-[#131312] border-t border-black/10">

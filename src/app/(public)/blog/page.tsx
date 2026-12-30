@@ -1,35 +1,58 @@
 import { connectToDatabase } from '@/lib/mongoose';
 import { BlogPost } from '@/models/BlogPost';
 import { Category } from '@/models/Category';
+import { SEO_BLOG_GUIDES } from '@/lib/seo-guides';
+import { OpenQuickEnquiryButton } from '@/components/public/QuickEnquiryProvider';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Calendar, ArrowRight } from 'lucide-react';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Blog & Articles | Bala Enterprise',
+  title: 'Cranes, Hoists & Material Handling Guides | Bala Enterprise',
   description:
-    'Read expert articles, crane maintenance checklists, safety guidelines, and industrial material handling updates from Bala Enterprise.',
+    'Read industrial buying guides, EOT crane price checklists, wire rope hoist vs winch comparisons, and material handling tips from Bala Enterprise.',
   alternates: {
     canonical: '/blog',
   },
 };
 
-export const revalidate = 3600; // Revalidate at most every hour
+export const dynamic = 'force-dynamic';
 
 async function getBlogPosts() {
   await connectToDatabase();
 
-  const posts = await BlogPost.find({ status: 'published' })
-    .select('title slug featuredImage metaDescription publishedAt')
+  const dbPosts = await BlogPost.find({})
+    .select('title slug featuredImage metaDescription publishedAt status')
     .sort({ publishedAt: -1 })
     .lean();
 
-  return posts.map((p) => ({
-    ...p,
-    _id: String(p._id),
-    publishedAt: p.publishedAt ? p.publishedAt.toISOString() : '',
-  }));
+  const dbSlugSet = new Set(dbPosts.map((p) => p.slug));
+  const publishedDbPosts = dbPosts
+    .filter((p) => p.status === 'published')
+    .map((p) => ({
+      _id: String(p._id),
+      title: p.title,
+      slug: p.slug,
+      featuredImage: p.featuredImage,
+      metaDescription: p.metaDescription,
+      publishedAt: p.publishedAt ? p.publishedAt.toISOString() : '',
+    }));
+
+  const builtInGuides = SEO_BLOG_GUIDES.filter((g) => !dbSlugSet.has(g.slug)).map(
+    (g) => ({
+      _id: `guide-${g.slug}`,
+      title: g.title,
+      slug: g.slug,
+      featuredImage: g.featuredImage,
+      metaDescription: g.metaDescription,
+      publishedAt: g.publishedAt.toISOString(),
+    })
+  );
+
+  return [...publishedDbPosts, ...builtInGuides].sort(
+    (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
+  );
 }
 
 export default async function BlogIndexPage() {
@@ -158,7 +181,7 @@ export default async function BlogIndexPage() {
                     href={`/blog/${post.slug}`}
                     className="label-tech !text-[#D85A30] !text-[9px] sm:!text-[10px] flex items-center gap-1 mt-auto group-hover:underline"
                   >
-                    Read Article
+                    Read Guide
                     <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
                   </Link>
                 </div>
@@ -166,6 +189,27 @@ export default async function BlogIndexPage() {
             ))}
           </div>
         )}
+
+        <div className="mb-10 bg-[#131312] text-white border border-white/10 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <p className="label-tech text-[#D85A30]">Need Quick Pricing?</p>
+            <h2 className="font-heading text-lg sm:text-xl font-black uppercase">
+              Get Instant Quote for EOT Cranes, Hoists &amp; Hand Lifts
+            </h2>
+          </div>
+          <div className="flex flex-wrap gap-3 shrink-0">
+            <OpenQuickEnquiryButton
+              label="Instant Enquiry"
+              className="min-h-11 px-5 py-2.5 bg-[#D85A30] hover:bg-[#c24a24] text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+            />
+            <Link
+              href="/eot-cranes"
+              className="min-h-11 inline-flex items-center px-5 py-2.5 border border-white/25 hover:border-white text-white text-xs font-bold uppercase tracking-wider transition-colors"
+            >
+              EOT Cranes →
+            </Link>
+          </div>
+        </div>
 
         {categories.length > 0 && (
           <nav aria-label="Equipment categories" className="border-t border-black/10 pt-8 pb-4">

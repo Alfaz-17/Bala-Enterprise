@@ -22,6 +22,20 @@ export const DEFAULT_SITE_INFO = {
   facebookUrl: '',
 };
 
+export const SERVICE_AREAS = [
+  'Bhavnagar',
+  'Alang',
+  'Rajkot',
+  'Ahmedabad',
+  'Surat',
+  'Vadodara',
+  'Morbi',
+  'Jamnagar',
+  'Ankleshwar',
+  'Vapi',
+  'Mundra',
+] as const;
+
 export interface PublicSiteInfo {
   phone: string;
   phoneDisplay: string;
@@ -136,4 +150,89 @@ export function toAbsoluteUrl(pathOrUrl: string): string | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Shared LocalBusiness JSON-LD builder used across public pages to avoid schema drift/duplication.
+ */
+export function buildLocalBusinessSchema(
+  siteInfo: Pick<
+    PublicSiteInfo,
+    | 'phone'
+    | 'email'
+    | 'address'
+    | 'tradeindiaUrl'
+    | 'indiamartUrl'
+    | 'facebookUrl'
+    | 'instagramUrl'
+    | 'linkedinUrl'
+    | 'youtubeUrl'
+  >,
+  options?: { type?: 'LocalBusiness' | 'Organization'; includeGeo?: boolean }
+) {
+  const sameAs = [
+    siteInfo.tradeindiaUrl,
+    siteInfo.indiamartUrl,
+    siteInfo.facebookUrl,
+    siteInfo.instagramUrl,
+    siteInfo.linkedinUrl,
+    siteInfo.youtubeUrl,
+  ].filter(Boolean);
+
+  return {
+    '@type': options?.type || 'LocalBusiness',
+    '@id': `${SITE_URL}/#organization`,
+    name: DEFAULT_SITE_INFO.companyName,
+    url: SITE_URL,
+    logo: `${SITE_URL}/logo.png`,
+    image: `${SITE_URL}/Images_Factory/inside_factory.png`,
+    taxID: DEFAULT_SITE_INFO.gstin,
+    description:
+      'ISO 9001:2015 & GST certified EOT crane manufacturer and supplier of wire rope hoists, electric winches, chain blocks, floor cranes, stackers, and hand pallet trucks in Bhavnagar, Gujarat.',
+    telephone: siteInfo.phone,
+    email: siteInfo.email,
+    knowsAbout: [
+      'EOT Cranes',
+      'Overhead Cranes',
+      'Wire Rope Hoists',
+      'Hoist Equipment',
+      'Electric Winches',
+      'Hand Winches',
+      'Material Handling Equipment',
+      'Hand Pallet Trucks',
+      'Manual Stackers',
+      'Hydraulic Floor Cranes',
+    ],
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: siteInfo.address,
+      addressLocality: 'Bhavnagar',
+      addressRegion: 'Gujarat',
+      postalCode: '360041',
+      addressCountry: 'IN',
+    },
+    areaServed: [
+      ...SERVICE_AREAS.map((city) => ({ '@type': 'City', name: city })),
+      { '@type': 'AdministrativeArea', name: 'Gujarat' },
+      { '@type': 'Country', name: 'India' },
+    ],
+    ...(options?.includeGeo
+      ? {
+          geo: {
+            '@type': 'GeoCoordinates',
+            latitude: '21.752',
+            longitude: '72.1009',
+          },
+        }
+      : {}),
+    sameAs,
+    openingHoursSpecification: [
+      {
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+        opens: '09:00',
+        closes: '19:00',
+      },
+    ],
+  };
 }
