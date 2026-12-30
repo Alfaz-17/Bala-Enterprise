@@ -3,8 +3,9 @@ import { SiteSettings } from '@/models/SiteSettings';
 import { Category } from '@/models/Category';
 import {
   buildPublicSiteInfo,
+  stripPrivateSiteInfo,
   type PublicCategoryNavItem,
-  type PublicSiteInfo,
+  type PublicLayoutSiteInfo,
 } from '@/lib/site-config';
 
 export async function getSiteSettingsMap(): Promise<Record<string, string>> {
@@ -23,7 +24,7 @@ export async function getSiteSettingsMap(): Promise<Record<string, string>> {
 }
 
 export async function getPublicLayoutData(): Promise<{
-  siteInfo: PublicSiteInfo;
+  siteInfo: PublicLayoutSiteInfo;
   categories: PublicCategoryNavItem[];
 }> {
   try {
@@ -39,7 +40,7 @@ export async function getPublicLayoutData(): Promise<{
     }
 
     return {
-      siteInfo: buildPublicSiteInfo(settingsMap),
+      siteInfo: stripPrivateSiteInfo(buildPublicSiteInfo(settingsMap)),
       categories: categories.map((c) => ({
         name: c.name,
         slug: c.slug,
@@ -48,7 +49,7 @@ export async function getPublicLayoutData(): Promise<{
   } catch (error) {
     console.error('Failed to load public layout data:', error);
     return {
-      siteInfo: buildPublicSiteInfo({}),
+      siteInfo: stripPrivateSiteInfo(buildPublicSiteInfo({})),
       categories: [],
     };
   }

@@ -37,6 +37,8 @@ export interface PublicSiteInfo {
   facebookUrl: string;
 }
 
+export type PublicLayoutSiteInfo = Omit<PublicSiteInfo, 'whatsapp'>;
+
 export interface PublicCategoryNavItem {
   name: string;
   slug: string;
@@ -95,6 +97,25 @@ export function buildPublicSiteInfo(settingsMap: Record<string, string>): Public
     youtubeUrl: sanitizeProfileUrl(settingsMap.youtube_url),
     linkedinUrl: sanitizeProfileUrl(settingsMap.linkedin_url),
     facebookUrl: sanitizeProfileUrl(settingsMap.facebook_url),
+  };
+}
+
+/**
+ * Strips private/non-public contact fields (such as WhatsApp) before serializing into public layouts.
+ */
+export function stripPrivateSiteInfo(siteInfo: PublicSiteInfo): PublicLayoutSiteInfo {
+  return {
+    phone: siteInfo.phone,
+    phoneDisplay: siteInfo.phoneDisplay,
+    email: siteInfo.email,
+    address: siteInfo.address,
+    googleMapsUrl: siteInfo.googleMapsUrl,
+    tradeindiaUrl: siteInfo.tradeindiaUrl,
+    indiamartUrl: siteInfo.indiamartUrl,
+    instagramUrl: siteInfo.instagramUrl,
+    youtubeUrl: siteInfo.youtubeUrl,
+    linkedinUrl: siteInfo.linkedinUrl,
+    facebookUrl: siteInfo.facebookUrl,
   };
 }
 

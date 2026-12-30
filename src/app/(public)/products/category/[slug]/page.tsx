@@ -208,10 +208,6 @@ export default async function CategoryPage({ params }: PageProps) {
       }
     : null;
 
-  const whatsappUrl = `https://wa.me/${siteInfo.whatsapp}?text=${encodeURIComponent(
-    `Hello Bala Enterprise, please share prices and specifications for ${category.name} (${pageUrl}).`
-  )}`;
-
   const introParagraphs = profile.intro.split(/\n+/).filter(Boolean);
 
   return (
@@ -282,17 +278,6 @@ export default async function CategoryPage({ params }: PageProps) {
                 >
                   Request {category.name} Quote
                 </Link>
-                <TrackedLink
-                  href={whatsappUrl}
-                  trackingType="whatsapp"
-                  trackingSource={`category:${category.slug}`}
-                  trackingProductName={category.name}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="border border-white/30 bg-white/5 px-5 py-3 text-xs font-bold uppercase tracking-wider text-white hover:bg-white/15 transition-colors"
-                >
-                  WhatsApp Sales Desk
-                </TrackedLink>
                 <TrackedLink
                   href={`tel:${siteInfo.phone}`}
                   trackingType="phone"

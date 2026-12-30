@@ -9,12 +9,10 @@ import {
   Plus,
   Send,
   AlertCircle,
-  MessageSquare,
   RotateCcw,
   PackageCheck,
 } from 'lucide-react';
-import { trackLeadSubmission, trackWhatsAppClick } from '@/lib/analytics';
-import { DEFAULT_SITE_INFO } from '@/lib/site-config';
+import { trackLeadSubmission } from '@/lib/analytics';
 
 export interface EnquiryEquipmentOption {
   _id?: string;
@@ -38,7 +36,6 @@ interface EnquiryFormProps {
   equipmentOptions?: EnquiryEquipmentOption[];
   categoryOptions?: EnquiryCategoryOption[];
   defaultMessage?: string;
-  whatsappNumber?: string;
   submitLabel?: string;
   title?: string;
   subtitle?: string;
@@ -62,7 +59,6 @@ export default function EnquiryForm({
   equipmentOptions = [],
   categoryOptions = [],
   defaultMessage = '',
-  whatsappNumber = DEFAULT_SITE_INFO.whatsapp,
   submitLabel = 'Request Free Quote',
   title,
   subtitle,
@@ -215,14 +211,6 @@ export default function EnquiryForm({
   }
 
   if (submittedSummary) {
-    const whatsappFollowupUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-      `Hello Bala Enterprise, I just submitted a quote request on your website.\nName: ${submittedSummary.name}${
-        submittedSummary.equipment
-          ? `\nEquipment: ${submittedSummary.quantity}x ${submittedSummary.equipment}`
-          : ''
-      }\nPhone: ${submittedSummary.phone}`
-    )}`;
-
     return (
       <div className="bg-white border border-black/10 p-6 sm:p-8 text-center space-y-5 font-sans">
         <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-green-100 text-green-700">
@@ -234,7 +222,7 @@ export default function EnquiryForm({
             Quote Request Received!
           </h3>
           <p className="text-sm text-[#131312]/75 leading-relaxed max-w-md mx-auto">
-            Thank you, <strong>{submittedSummary.name}</strong>. Our Bhavnagar team will call or message you on{' '}
+            Thank you, <strong>{submittedSummary.name}</strong>. Our Bhavnagar team will contact you on{' '}
             <strong>{submittedSummary.phone}</strong> within 24 hours with price &amp; specifications.
           </p>
         </div>
@@ -249,22 +237,6 @@ export default function EnquiryForm({
         )}
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-2">
-          <a
-            href={whatsappFollowupUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() =>
-              trackWhatsAppClick({
-                sourcePage: `${sourcePage}:confirmation`,
-                productName: submittedSummary.equipment,
-              })
-            }
-            className="min-h-12 px-5 py-3 bg-green-700 hover:bg-green-800 text-white text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 transition-colors"
-          >
-            <MessageSquare className="h-4 w-4" />
-            Follow Up on WhatsApp
-          </a>
-
           {onClose ? (
             <button
               type="button"
@@ -276,7 +248,7 @@ export default function EnquiryForm({
           ) : (
             <Link
               href="/products"
-              className="min-h-12 px-5 py-3 border border-black/20 hover:border-[#D85A30] text-[#131312] hover:text-[#D85A30] text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center transition-colors"
+              className="min-h-12 px-5 py-3 bg-[#131312] hover:bg-[#2A2A28] text-white text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center transition-colors"
             >
               Browse Products
             </Link>

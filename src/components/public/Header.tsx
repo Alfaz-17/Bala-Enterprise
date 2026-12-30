@@ -6,10 +6,12 @@ import { useState, useEffect, useRef } from 'react';
 import { Menu, X, Phone, Mail, MapPin, ChevronDown, Search, ArrowRight } from 'lucide-react';
 import Image from 'next/image';
 import { trackEmailClick, trackPhoneClick } from '@/lib/analytics';
+import { useOptionalQuickEnquiry } from '@/components/public/QuickEnquiryProvider';
 import {
   buildPublicSiteInfo,
+  stripPrivateSiteInfo,
   type PublicCategoryNavItem,
-  type PublicSiteInfo,
+  type PublicLayoutSiteInfo,
 } from '@/lib/site-config';
 
 const links = [
@@ -33,13 +35,14 @@ interface SearchProductResult {
 }
 
 interface HeaderProps {
-  initialSiteInfo?: PublicSiteInfo;
+  initialSiteInfo?: PublicLayoutSiteInfo;
   initialCategories?: PublicCategoryNavItem[];
 }
 
 export default function Header({ initialSiteInfo, initialCategories }: HeaderProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const quickEnquiry = useOptionalQuickEnquiry();
   const [isOpen, setIsOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [isProductsExpanded, setIsProductsExpanded] = useState(false);
@@ -52,8 +55,8 @@ export default function Header({ initialSiteInfo, initialCategories }: HeaderPro
   const [searchResults, setSearchResults] = useState<SearchProductResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [showResults, setShowResults] = useState(false);
-  const [siteInfo, setSiteInfo] = useState<PublicSiteInfo>(
-    () => initialSiteInfo || buildPublicSiteInfo({})
+  const [siteInfo, setSiteInfo] = useState<PublicLayoutSiteInfo>(
+    () => initialSiteInfo || stripPrivateSiteInfo(buildPublicSiteInfo({}))
   );
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const mobileSearchContainerRef = useRef<HTMLDivElement>(null);
@@ -65,7 +68,7 @@ export default function Header({ initialSiteInfo, initialCategories }: HeaderPro
       .then((res) => res.json())
       .then((json) => {
         if (json.data) {
-          setSiteInfo(buildPublicSiteInfo(json.data));
+          setSiteInfo(stripPrivateSiteInfo(buildPublicSiteInfo(json.data)));
         }
       })
       .catch(() => {});
@@ -509,7 +512,19 @@ export default function Header({ initialSiteInfo, initialCategories }: HeaderPro
               {renderSearchResultsDropdown(false)}
             </div>
 
-            <Link href="/contact" className="inline-flex min-h-10 items-center justify-center rounded-md bg-[#D85A30] px-4 text-xs font-bold text-white hover:bg-[#b84724] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D85A30]">Get Price Quote</Link>
+            <button
+              type="button"
+              onClick={() => {
+                if (quickEnquiry) {
+                  quickEnquiry.openQuickEnquiry();
+                } else {
+                  router.push('/contact');
+                }
+              }}
+              className="inline-flex min-h-10 items-center justify-center rounded-md bg-[#D85A30] px-4 text-xs font-bold text-white hover:bg-[#b84724] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D85A30] cursor-pointer"
+            >
+              Get Price Quote
+            </button>
           </div>
 
           {/* Mobile Action Buttons: Search + Menu */}
@@ -712,13 +727,20 @@ export default function Header({ initialSiteInfo, initialCategories }: HeaderPro
 
           {/* Clear Get Price Quote CTA inside mobile drawer */}
           <div className="pt-4">
-            <Link
-              href="/contact"
-              onClick={() => setIsOpen(false)}
-              className="w-full min-h-12 flex items-center justify-center bg-[#D85A30] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#c24a24] transition-colors"
+            <button
+              type="button"
+              onClick={() => {
+                setIsOpen(false);
+                if (quickEnquiry) {
+                  quickEnquiry.openQuickEnquiry();
+                } else {
+                  router.push('/contact');
+                }
+              }}
+              className="w-full min-h-12 flex items-center justify-center bg-[#D85A30] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#c24a24] transition-colors cursor-pointer"
             >
-              Request Price Quote
-            </Link>
+              Get Price Quote
+            </button>
           </div>
         </div>
 

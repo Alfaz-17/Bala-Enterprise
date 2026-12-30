@@ -382,10 +382,6 @@ export default async function ProductDetailPage({ params }: PageProps) {
   // Deduplicated technical parameters excluding commercial summary attributes
   const specRows: Array<[string, string]> = seo.technicalSpecs;
 
-  const whatsappDirectUrl = `https://wa.me/${siteInfo.whatsapp}?text=${encodeURIComponent(
-    `Hello Bala Enterprise, please share a formal quotation for ${seo.h1} (${currentUrl})`
-  )}`;
-
   return (
     <div className="bg-background min-h-screen text-foreground relative overflow-hidden">
       <script
@@ -524,26 +520,12 @@ export default async function ProductDetailPage({ params }: PageProps) {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3">
-                  <div className="col-span-2 sm:col-span-1">
-                    <ProductQuoteModal
-                      productName={seo.cleanName}
-                      productId={product._id}
-                      slug={product.slug}
-                      whatsappNumber={siteInfo.whatsapp}
-                    />
-                  </div>
-                  <TrackedLink
-                    href={whatsappDirectUrl}
-                    trackingType="whatsapp"
-                    trackingSource={`product:${product.slug}`}
-                    trackingProductName={seo.cleanName}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="min-h-12 inline-flex items-center justify-center bg-green-700 hover:bg-green-800 px-4 sm:px-5 py-3 text-xs font-bold uppercase tracking-wider text-white transition-colors"
-                  >
-                    WhatsApp Quote
-                  </TrackedLink>
+                <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
+                  <ProductQuoteModal
+                    productName={seo.cleanName}
+                    productId={product._id}
+                    slug={product.slug}
+                  />
                   <TrackedLink
                     href={`tel:${siteInfo.phone}`}
                     trackingType="phone"
@@ -797,7 +779,6 @@ export default async function ProductDetailPage({ params }: PageProps) {
                   productId={product._id}
                   productName={seo.cleanName}
                   sourcePage={`product-detail:${product.slug}`}
-                  whatsappNumber={siteInfo.whatsapp}
                   title="Request a Quick Price Quote"
                   subtitle="Product name is already filled — just enter your contact details."
                   defaultMessage={`Please share formal quotation and delivery time for ${seo.cleanName}.`}

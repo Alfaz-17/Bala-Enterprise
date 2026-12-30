@@ -8,7 +8,6 @@ interface ProductQuoteModalProps {
   productName: string;
   productId: string;
   slug: string;
-  whatsappNumber?: string;
   buttonLabel?: string;
   buttonClassName?: string;
 }
@@ -17,7 +16,6 @@ export default function ProductQuoteModal({
   productName,
   productId,
   slug,
-  whatsappNumber,
   buttonLabel = 'Request Price Quote',
   buttonClassName,
 }: ProductQuoteModalProps) {
@@ -90,7 +88,6 @@ export default function ProductQuoteModal({
               productId={productId}
               productName={productName}
               sourcePage={`product-detail:${slug}`}
-              whatsappNumber={whatsappNumber}
               defaultMessage={`Please share price quotation and specifications for ${productName}.`}
               onClose={() => setIsOpen(false)}
             />

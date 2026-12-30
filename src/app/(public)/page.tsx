@@ -13,6 +13,7 @@ import ProductCard from '@/components/public/ProductCard';
 import FactoryGallery from '@/components/public/FactoryGallery';
 import HeroCategoriesBento from '@/components/public/HeroCategoriesBento';
 import HeroSearchBar from '@/components/public/HeroSearchBar';
+import { OpenQuickEnquiryButton } from '@/components/public/QuickEnquiryProvider';
 import type { Metadata } from 'next';
 import { buildPublicSiteInfo, DEFAULT_SITE_INFO, SITE_URL } from '@/lib/site-config';
 
@@ -228,12 +229,10 @@ export default async function HomePage() {
             />
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
-              <Link
-                href="/contact"
-                className="min-h-11 inline-flex items-center px-5 py-2.5 bg-[#D85A30] text-white text-xs font-sans font-bold uppercase tracking-wider hover:bg-[#c24a24] transition-colors rounded-none shadow-md"
-              >
-                Get Price Quote
-              </Link>
+              <OpenQuickEnquiryButton
+                label="Get Price Quote"
+                className="min-h-11 inline-flex items-center px-5 py-2.5 bg-[#D85A30] text-white text-xs font-sans font-bold uppercase tracking-wider hover:bg-[#c24a24] transition-colors rounded-none shadow-md cursor-pointer"
+              />
               <Link
                 href="/products"
                 className="min-h-11 inline-flex items-center px-5 py-2.5 border border-white/45 text-white hover:border-white hover:bg-white/10 text-xs font-sans font-bold uppercase tracking-wider transition-colors rounded-none bg-black/45 backdrop-blur-xs"

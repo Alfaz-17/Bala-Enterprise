@@ -7,19 +7,20 @@ import { MapPin, Phone, Mail, ArrowUpRight } from 'lucide-react';
 import { trackEmailClick, trackPhoneClick } from '@/lib/analytics';
 import {
   buildPublicSiteInfo,
+  stripPrivateSiteInfo,
   type PublicCategoryNavItem,
-  type PublicSiteInfo,
+  type PublicLayoutSiteInfo,
 } from '@/lib/site-config';
 
 interface FooterProps {
-  initialSiteInfo?: PublicSiteInfo;
+  initialSiteInfo?: PublicLayoutSiteInfo;
   initialCategories?: PublicCategoryNavItem[];
 }
 
 export default function Footer({ initialSiteInfo, initialCategories }: FooterProps) {
   const currentYear = new Date().getFullYear();
-  const [siteInfo, setSiteInfo] = useState<PublicSiteInfo>(
-    () => initialSiteInfo || buildPublicSiteInfo({})
+  const [siteInfo, setSiteInfo] = useState<PublicLayoutSiteInfo>(
+    () => initialSiteInfo || stripPrivateSiteInfo(buildPublicSiteInfo({}))
   );
   const [categories, setCategories] = useState<PublicCategoryNavItem[]>(
     () => initialCategories || []
@@ -31,7 +32,7 @@ export default function Footer({ initialSiteInfo, initialCategories }: FooterPro
         .then((res) => res.json())
         .then((json) => {
           if (json.data) {
-            setSiteInfo(buildPublicSiteInfo(json.data));
+            setSiteInfo(stripPrivateSiteInfo(buildPublicSiteInfo(json.data)));
           }
         })
         .catch(() => {});

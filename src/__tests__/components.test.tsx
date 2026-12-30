@@ -1,11 +1,15 @@
 /** @jest-environment jsdom */
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import Header from '../components/public/Header';
 import Footer from '../components/public/Footer';
 import EnquiryForm from '../components/public/EnquiryForm';
 import ProductListing from '../components/public/ProductListing';
 import ProductQuoteModal from '../components/public/ProductQuoteModal';
+import QuickEnquiryProvider, {
+  OpenQuickEnquiryButton,
+  buildInstantEnquiryPayload,
+} from '../components/public/QuickEnquiryProvider';
 
 const mockPush = jest.fn();
 
@@ -29,10 +33,15 @@ jest.mock('next/navigation', () => ({
 describe('Public Layout & UX Components', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    window.localStorage.clear();
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ success: true, data: {} }),
     }) as jest.Mock;
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
   });
 
   it('should render Header with search controls and navigation', () => {
@@ -136,7 +145,11 @@ describe('Public Layout & UX Components', () => {
       quantity: 2,
       sourcePage: 'product-detail:cd1-hoist',
     });
-    expect(screen.getByRole('link', { name: /Follow Up on WhatsApp/i })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Follow Up on WhatsApp/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Browse Products/i })).toHaveAttribute(
+      'href',
+      '/products'
+    );
   });
 
   it('should keep ProductQuoteModal open after submission so user sees confirmation', async () => {
@@ -215,5 +228,149 @@ describe('Public Layout & UX Components', () => {
       'href',
       '/contact?product=nonexistent%20crane'
     );
+  });
+
+  it('should open 3-field Instant Enquiry popup from floating, Header, and Hero buttons and submit with category pills', async () => {
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true, data: { enquiryId: 'enq-789' } }),
+    });
+    global.fetch = fetchMock as jest.Mock;
+
+    const categories = [
+      { name: 'Wire Rope Hoist', slug: 'wire-rope-hoist' },
+      { name: 'Chain Block', slug: 'chain-block' },
+      { name: 'Electric Winch', slug: 'electric-winch' },
+    ];
+
+    render(
+      <QuickEnquiryProvider initialCategories={categories}>
+        <Header initialCategories={categories} />
+        <OpenQuickEnquiryButton label="Get Price Quote" />
+      </QuickEnquiryProvider>
+    );
+
+    const floatingBtn = screen.getByRole('button', { name: /Open Instant Enquiry Form/i });
+    expect(floatingBtn).toBeInTheDocument();
+
+    // Open from floating button
+    fireEvent.click(floatingBtn);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByLabelText(/1\. Company Name or Person Name/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/2\. Contact Number/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/3\. Product Info/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Wire Rope Hoist' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Chain Block' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Electric Winch' })).toBeInTheDocument();
+
+    // Close and re-open via Hero trigger button
+    fireEvent.click(screen.getByRole('button', { name: /Close instant enquiry/i }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    const quoteButtons = screen.getAllByRole('button', { name: /Get Price Quote/i });
+    fireEvent.click(quoteButtons[quoteButtons.length - 1]);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    // Validate missing fields
+    fireEvent.click(screen.getByRole('button', { name: /Get Instant Quote/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Please enter your company name or person name.'
+    );
+
+    fireEvent.change(screen.getByLabelText(/1\. Company Name or Person Name/i), {
+      target: { value: 'Bharat Forge Works' },
+    });
+    fireEvent.change(screen.getByLabelText(/2\. Contact Number/i), {
+      target: { value: '123' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Get Instant Quote/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Please enter a valid contact number (at least 7 digits).'
+    );
+
+    fireEvent.change(screen.getByLabelText(/2\. Contact Number/i), {
+      target: { value: '9876543210' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Get Instant Quote/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Please select at least one category or write your product requirement.'
+    );
+
+    // Select two categories via buttons and write optional text
+    const hoistBtn = screen.getByRole('button', { name: 'Wire Rope Hoist' });
+    const winchBtn = screen.getByRole('button', { name: 'Electric Winch' });
+    fireEvent.click(hoistBtn);
+    fireEvent.click(winchBtn);
+    expect(hoistBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(winchBtn).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.change(screen.getByLabelText(/3\. Product Info/i), {
+      target: { value: '2 Ton capacity, 12m lift' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Get Instant Quote/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Enquiry Received!')).toBeInTheDocument();
+    });
+
+    const enquiryCall = fetchMock.mock.calls.find(([url]) => url === '/api/enquiries');
+    expect(enquiryCall).toBeDefined();
+    const [, options] = enquiryCall!;
+    const body = JSON.parse(options.body);
+    expect(body).toMatchObject({
+      name: 'Bharat Forge Works',
+      phone: '9876543210',
+      productName: 'Wire Rope Hoist, Electric Winch',
+      sourcePage: 'instant-enquiry:/',
+    });
+    expect(body.message).toContain('Categories: Wire Rope Hoist, Electric Winch');
+    expect(body.message).toContain('Requirement: 2 Ton capacity, 12m lift');
+    expect(screen.queryByRole('link', { name: /WhatsApp/i })).not.toBeInTheDocument();
+  });
+
+  it('should auto-open Instant Enquiry popup once for first-time visitors and build payload for text-only product info', () => {
+    jest.useFakeTimers();
+
+    const payloadOnlyText = buildInstantEnquiryPayload({
+      name: 'Kiran Patel',
+      phone: '9988776655',
+      selectedCategories: [],
+      productNotes: '3 Ton Overhead Crane',
+      pathname: '/products',
+    });
+    expect(payloadOnlyText).toEqual({
+      name: 'Kiran Patel',
+      phone: '9988776655',
+      productName: '3 Ton Overhead Crane',
+      message: '3 Ton Overhead Crane',
+      sourcePage: 'instant-enquiry:/products',
+      _hp: undefined,
+    });
+
+    const { unmount } = render(
+      <QuickEnquiryProvider initialCategories={[{ name: 'Chain Block', slug: 'chain-block' }]}>
+        <div>Page content</div>
+      </QuickEnquiryProvider>
+    );
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    act(() => {
+      jest.advanceTimersByTime(5000);
+    });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    // Closing persists seen state so mounting again does not auto-open
+    fireEvent.click(screen.getByRole('button', { name: /Close instant enquiry/i }));
+    unmount();
+
+    render(
+      <QuickEnquiryProvider initialCategories={[{ name: 'Chain Block', slug: 'chain-block' }]}>
+        <div>Page content</div>
+      </QuickEnquiryProvider>
+    );
+    act(() => {
+      jest.advanceTimersByTime(6000);
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

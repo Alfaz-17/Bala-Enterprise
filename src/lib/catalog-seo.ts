@@ -989,7 +989,7 @@ export function buildProductSeoEnrichment(product: ProductLikeInput): ProductSeo
             answer:
               product.priceDisplay && product.priceDisplay !== 'Price on Request'
                 ? `${conciseCore} starts around ${product.priceDisplay} with a Minimum Order Quantity (MOQ) of ${minOrderQuantity}. Request a quote with your quantity and delivery city for final pricing including GST and freight.`
-                : `Minimum Order Quantity for ${conciseCore} is ${minOrderQuantity}. Submit the quick quote form or message our Bhavnagar desk on WhatsApp for today's price and stock availability.`,
+                : `Minimum Order Quantity for ${conciseCore} is ${minOrderQuantity}. Submit the quick quote form or call our Bhavnagar desk for today's price and stock availability.`,
           },
           {
             question: `What power supply and load capacity does ${conciseCore} support?`,

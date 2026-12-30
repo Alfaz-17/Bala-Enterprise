@@ -1,4 +1,6 @@
 import { NextRequest } from 'next/server';
+import { getServerSession } from 'next-auth/next';
+import { authOptions } from '@/app/api/auth/[...nextauth]/route';
 import { connectToDatabase } from '@/lib/mongoose';
 import { SiteSettings } from '@/models/SiteSettings';
 
@@ -23,6 +25,11 @@ export async function GET() {
     const settingsMap: Record<string, string> = {};
     for (const s of settings) {
       settingsMap[s.settingKey] = s.settingValue;
+    }
+
+    const session = await getServerSession(authOptions).catch(() => null);
+    if (!session) {
+      delete settingsMap.whatsapp_number;
     }
 
     return successResponse(settingsMap);

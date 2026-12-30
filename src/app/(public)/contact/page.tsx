@@ -1,4 +1,4 @@
-import { Phone, Mail, MapPin, Clock, CheckCircle2, ClipboardList, MessageSquare } from 'lucide-react';
+import { Phone, Mail, MapPin, Clock, CheckCircle2, ClipboardList } from 'lucide-react';
 import EnquiryForm from '@/components/public/EnquiryForm';
 import TrackedLink from '@/components/analytics/TrackedLink';
 import type { Metadata } from 'next';
@@ -98,10 +98,6 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
     preselectedEquipment = matchedCat ? matchedCat.name : resolvedParams.category.trim();
   }
 
-  const whatsappQuickUrl = `https://wa.me/${siteInfo.whatsapp}?text=${encodeURIComponent(
-    'Hello Bala Enterprise, I would like to request a price quote for industrial lifting equipment.'
-  )}`;
-
   const contactDetails = [
     {
       icon: <Phone className="h-5 w-5 text-[#D85A30]" />,
@@ -110,14 +106,6 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
       sub: 'Mon-Sat, 9:00 AM - 7:00 PM IST',
       href: `tel:${phoneLink}`,
       trackingType: 'phone' as const,
-    },
-    {
-      icon: <MessageSquare className="h-5 w-5 text-green-700" />,
-      title: 'WhatsApp Us Directly',
-      details: `WhatsApp ${phoneDisplay}`,
-      sub: 'Share photos or capacity requirements on WhatsApp',
-      href: whatsappQuickUrl,
-      trackingType: 'whatsapp' as const,
     },
     {
       icon: <Mail className="h-5 w-5 text-[#D85A30]" />,
@@ -285,7 +273,6 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
                 initialEquipment={preselectedEquipment}
                 equipmentOptions={equipmentOptions}
                 categoryOptions={categoryOptions}
-                whatsappNumber={siteInfo.whatsapp}
                 title="Request a Free Price Quote"
                 subtitle="Takes 30 seconds. Pick your machine (or type it below) and enter your phone number."
                 submitLabel="Submit Quote Request"
