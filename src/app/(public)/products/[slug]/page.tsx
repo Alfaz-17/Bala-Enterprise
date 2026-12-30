@@ -410,7 +410,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
       )}
 
       {/* 01. EDITORIAL HEADER BANNER */}
-      <section className="relative bg-[#131312] text-white overflow-hidden py-12 sm:py-16 border-b border-white/10">
+      <section className="relative bg-[#131312] text-white overflow-hidden py-7 sm:py-10 border-b border-white/10">
         <div
           className="absolute inset-0 opacity-[0.08] pointer-events-none z-10"
           style={{
@@ -423,7 +423,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
         <div className="section-container relative z-20">
           <nav
             aria-label="Breadcrumb"
-            className="flex flex-wrap items-center gap-2 text-xs font-sans font-bold uppercase tracking-wider text-white/60 mb-6"
+            className="flex flex-wrap items-center gap-2 text-xs font-sans font-semibold text-white/65 mb-4"
           >
             <Link href="/" className="hover:text-[#D85A30] transition-colors">
               Home
@@ -449,7 +449,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
             </span>
           </nav>
 
-          <div className="max-w-4xl space-y-3">
+          <div className="max-w-4xl space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="label-tech block text-[#D85A30]">
                 {product.category?.name || 'Heavy Machinery'} Details
@@ -461,7 +461,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
               )}
             </div>
 
-            <h1 className="heading-display uppercase text-white font-black">{seo.h1}</h1>
+            <h1 className="font-heading text-3xl sm:text-4xl lg:text-5xl leading-tight text-white font-black">{seo.h1}</h1>
 
             <p className="max-w-3xl text-sm sm:text-base leading-relaxed text-white/80">
               {seo.shortIntro}
@@ -470,8 +470,17 @@ export default async function ProductDetailPage({ params }: PageProps) {
         </div>
       </section>
 
+      <nav aria-label="Product page sections" className="border-b border-black/10 bg-white">
+        <div className="section-container flex flex-wrap items-center gap-x-5 gap-y-1 py-2 text-sm font-semibold text-[#131312]">
+          <a href="#product-overview" className="py-2 hover:text-[#a33e1e]">Overview</a>
+          <a href="#specifications" className="py-2 hover:text-[#a33e1e]">Specifications</a>
+          {seo.faqs.length > 0 && <a href="#product-faqs" className="py-2 hover:text-[#a33e1e]">FAQs</a>}
+          <a href="#request-quote" className="ml-auto py-2 text-[#a33e1e] hover:underline">Get Price Quote ↓</a>
+        </div>
+      </nav>
+
       {/* 02. PRIMARY PRODUCT CARD + INDIAMART TRADE ATTRIBUTES */}
-      <section className="py-10 sm:py-14 bg-[#FAF9F6] relative z-10 border-b border-black/10">
+      <section id="product-overview" className="scroll-mt-24 py-6 sm:py-10 bg-[#FAF9F6] relative border-b border-black/10">
         <div
           className="absolute inset-0 opacity-[0.05] pointer-events-none"
           style={{
@@ -484,7 +493,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
             {/* Gallery */}
             <div className="lg:col-span-6">
-              <div className="bg-white p-4 border border-black/10 shadow-sm">
+              <div className="bg-white p-3 sm:p-4 rounded-lg border border-black/10 shadow-sm">
                 <ImageGallery
                   images={product.images || []}
                   title={`${seo.h1} - Bala Enterprise`}
@@ -493,12 +502,12 @@ export default async function ProductDetailPage({ params }: PageProps) {
             </div>
 
             {/* Commercial Quote Box & IndiaMART Trade Fields */}
-            <div className="lg:col-span-6 space-y-6">
+            <div className="lg:col-span-6 space-y-4">
               {/* Pricing & Immediate Enquiry Card */}
-              <div className="border border-black/10 bg-white p-6 shadow-sm space-y-4">
+              <div className="rounded-lg border border-black/10 bg-white p-5 sm:p-6 shadow-sm space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-4 border-b border-black/10 pb-4">
                   <div>
-                    <p className="label-tech text-[#D85A30]">Estimated Price</p>
+                    <p className="label-tech text-[#D85A30]">Price</p>
                     <p className="font-heading text-2xl sm:text-3xl font-black text-[#131312] mt-1">
                       {product.priceDisplay || 'Price on Request'}
                     </p>
@@ -612,7 +621,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
 
             {/* Technical Data Sheet Table, Optional Product Video & Trust Summary */}
             <div className="lg:col-span-6 space-y-6">
-              <div className="space-y-4">
+              <div id="specifications" className="scroll-mt-24 space-y-4">
                 <div>
                   <p className="label-tech text-[#D85A30]">Verified Parameters</p>
                   <h2 className="heading-section text-[#131312] font-black uppercase">
@@ -740,7 +749,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
 
           {/* 05. PRODUCT FAQS */}
           {seo.faqs.length > 0 && (
-            <section className="mt-12 border-t border-black/10 pt-8">
+            <section id="product-faqs" className="scroll-mt-24 mt-12 border-t border-black/10 pt-8">
               <p className="label-tech text-[#D85A30]">Questions &amp; Answers</p>
               <h2 className="heading-section text-[#131312] font-black uppercase mt-1 mb-5">
                 Frequently Asked Questions
@@ -757,7 +766,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
           )}
 
           {/* 05B. INLINE REQUEST QUOTATION CARD (Aarfa-Marine style) */}
-          <section id="request-quote" className="mt-12 border-t border-black/10 pt-10">
+          <section id="request-quote" className="scroll-mt-24 mt-12 border-t border-black/10 pt-10">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
               <div className="lg:col-span-5 bg-[#131312] text-white p-6 sm:p-8 flex flex-col justify-between gap-6">
                 <div className="space-y-3">

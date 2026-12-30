@@ -233,7 +233,7 @@ export default async function CategoryPage({ params }: PageProps) {
 
       {/* 01. CATEGORY HERO */}
       <section className="bg-[#131312] text-white border-b border-white/10">
-        <div className="section-container py-12 sm:py-16">
+        <div className="section-container py-7 sm:py-10">
           <nav
             aria-label="Breadcrumb"
             className="mb-6 text-xs uppercase tracking-wider text-white/60"
@@ -256,7 +256,7 @@ export default async function CategoryPage({ params }: PageProps) {
               <p className="label-tech text-[#D85A30]">
                 Bala Enterprise · Bhavnagar, Gujarat · GST Registered Manufacturer &amp; Supplier
               </p>
-              <h1 className="heading-display mt-2 font-black uppercase">{profile.h1}</h1>
+              <h1 className="font-heading mt-2 text-3xl sm:text-4xl lg:text-5xl leading-tight font-black">{profile.h1}</h1>
 
               <div className="mt-4 flex flex-wrap gap-2">
                 <span className="bg-white/10 border border-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider">
@@ -272,13 +272,10 @@ export default async function CategoryPage({ params }: PageProps) {
                 </span>
               </div>
 
-              <div className="mt-5 space-y-3 max-w-3xl text-sm sm:text-base leading-relaxed text-white/80">
-                {introParagraphs.map((para, idx) => (
-                  <p key={idx}>{para}</p>
-                ))}
-              </div>
-
               <div className="mt-6 flex flex-wrap gap-3">
+                <a href="#category-products" className="inline-flex min-h-11 items-center rounded-md bg-white px-5 py-3 text-sm font-bold text-[#131312] hover:bg-[#FAF9F6]">
+                  Browse products ↓
+                </a>
                 <Link
                   href={`/contact?category=${encodeURIComponent(category.slug)}`}
                   className="bg-[#D85A30] px-5 py-3 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#c24a24] transition-colors"
@@ -324,24 +321,16 @@ export default async function CategoryPage({ params }: PageProps) {
         </div>
       </section>
 
-      {/* 02. INDIAMART-STYLE CATEGORY QUICK SPECIFICATIONS */}
-      <section className="border-b border-black/10 bg-white">
-        <div className="section-container py-6">
-          <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-            {Object.entries(profile.keySpecs).map(([label, val]) => (
-              <div key={label} className="border-l-2 border-[#D85A30] pl-3 py-1">
-                <dt className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                  {label}
-                </dt>
-                <dd className="mt-1 text-xs sm:text-sm font-bold text-[#131312]">{val}</dd>
-              </div>
-            ))}
-          </dl>
+      <nav aria-label="Category page sections" className="border-b border-black/10 bg-white">
+        <div className="section-container flex flex-wrap gap-x-5 gap-y-1 py-2 text-sm font-semibold">
+          <a href="#category-products" className="py-2 hover:text-[#a33e1e]">Products</a>
+          <a href="#buying-guide" className="py-2 hover:text-[#a33e1e]">Buying guide</a>
+          {profile.faqs.length > 0 && <a href="#category-faqs" className="py-2 hover:text-[#a33e1e]">FAQs</a>}
         </div>
-      </section>
+      </nav>
 
       {/* 03. CATEGORY PRODUCT CATALOG GRID */}
-      <section className="section-container py-10 sm:py-14">
+      <section id="category-products" className="section-container scroll-mt-24 py-8 sm:py-12">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-black/10 pb-4">
           <div>
             <p className="label-tech text-[#D85A30]">Complete Model Range</p>
@@ -428,7 +417,20 @@ export default async function CategoryPage({ params }: PageProps) {
         )}
 
         {/* 05. BUYING GUIDE & INDUSTRIAL APPLICATIONS */}
-        <section className="mt-12 grid gap-6 md:grid-cols-2 border-t border-black/10 pt-10">
+        <section id="buying-guide" className="scroll-mt-24 mt-12 border-t border-black/10 pt-8">
+          <h2 className="heading-section font-black mb-4">About {category.name}</h2>
+          <div className="mb-6 max-w-4xl space-y-3 text-sm sm:text-base leading-relaxed text-[#131312]/80">
+            {introParagraphs.map((para, idx) => <p key={idx}>{para}</p>)}
+          </div>
+          <dl className="mb-6 grid grid-cols-2 gap-4 rounded-lg border border-black/10 bg-white p-4 sm:grid-cols-3 lg:grid-cols-6">
+            {Object.entries(profile.keySpecs).map(([label, val]) => (
+              <div key={label} className="border-l-2 border-[#D85A30] pl-3 py-1">
+                <dt className="text-xs font-semibold text-black/60">{label}</dt>
+                <dd className="mt-1 text-sm font-bold text-[#131312]">{val}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="grid gap-6 md:grid-cols-2">
           <div className="border border-black/10 bg-white p-6">
             <p className="label-tech text-[#D85A30]">Engineering Selection Guide</p>
             <h2 className="font-heading text-xl font-black mt-1 mb-4">
@@ -463,11 +465,12 @@ export default async function CategoryPage({ params }: PageProps) {
               </p>
             </div>
           </div>
+          </div>
         </section>
 
         {/* 06. CATEGORY FAQS */}
         {profile.faqs.length > 0 && (
-          <section className="mt-12 border-t border-black/10 pt-8">
+          <section id="category-faqs" className="scroll-mt-24 mt-12 border-t border-black/10 pt-8">
             <p className="label-tech text-[#D85A30]">Buyer Questions Answered</p>
             <h2 className="heading-section font-black mt-1 mb-5">
               {category.name} Frequently Asked Questions

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { legacyProductRedirects } from './src/lib/legacy-product-redirects';
 
 const nextConfig: NextConfig = {
   images: {
@@ -24,6 +25,27 @@ const nextConfig: NextConfig = {
     ],
   },
   compress: true,
+  async redirects() {
+    return [
+      ...Object.entries(legacyProductRedirects).map(([oldSlug, newSlug]) => ({
+        source: `/products/${oldSlug}`,
+        destination: `/products/${newSlug}`,
+        statusCode: 301 as const,
+      })),
+      {
+        source: '/categories/:slug',
+        destination: '/products/category/:slug',
+        statusCode: 301 as const,
+      },
+      {
+        source: '/products',
+        has: [{ type: 'query' as const, key: 'category', value: '(?<category>[a-z0-9-]+)' }],
+        missing: [{ type: 'query' as const, key: 'search' }, { type: 'query' as const, key: 'page' }],
+        destination: '/products/category/:category',
+        statusCode: 301 as const,
+      },
+    ];
+  },
   async headers() {
     return [
       {

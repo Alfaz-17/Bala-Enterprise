@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface ImageItem {
   url: string;
@@ -17,8 +18,9 @@ interface ImageGalleryProps {
 }
 
 export default function ImageGallery({ images, title }: ImageGalleryProps) {
-  const [activeImage, setActiveImage] = useState(images[0]?.url || '');
-  const activeImageData = images.find((img) => img.url === activeImage);
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const activeIndex = Math.min(selectedIndex, Math.max(0, images.length - 1));
+  const activeImageData = images[activeIndex];
 
   if (images.length === 0) {
     return (
@@ -31,26 +33,27 @@ export default function ImageGallery({ images, title }: ImageGalleryProps) {
   return (
     <div className="space-y-4">
       {/* Main Image */}
-      <div className="relative h-64 sm:h-[400px] bg-zinc-100 border border-[#888780]/20 overflow-hidden">
-        {activeImageData?.width && activeImageData?.height ? (
-          <Image
-            src={activeImage}
-            alt={activeImageData.altText || title}
-            width={activeImageData.width}
-            height={activeImageData.height}
-            sizes="(max-width: 768px) 100vw, 50vw"
-            priority
-            className="h-full w-full object-contain"
-          />
-        ) : (
-          <Image
-            src={activeImage}
-            alt={activeImageData?.altText || title}
-            fill
-            sizes="(max-width: 768px) 100vw, 50vw"
-            priority
-            className="object-contain"
-          />
+      <div className="relative aspect-[4/3] bg-[#F5F3EE] rounded-md overflow-hidden">
+        <Image
+          src={activeImageData.url}
+          alt={activeImageData.altText || title}
+          fill
+          sizes="(max-width: 1023px) 100vw, 50vw"
+          priority={activeIndex === 0}
+          className="object-contain"
+        />
+        {images.length > 1 && (
+          <>
+            <button type="button" aria-label="Previous photo" onClick={() => setSelectedIndex((activeIndex + images.length - 1) % images.length)}
+              className="absolute left-2 top-1/2 -translate-y-1/2 grid h-10 w-10 place-items-center rounded-full bg-white shadow hover:text-[#a33e1e]">
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+            <button type="button" aria-label="Next photo" onClick={() => setSelectedIndex((activeIndex + 1) % images.length)}
+              className="absolute right-2 top-1/2 -translate-y-1/2 grid h-10 w-10 place-items-center rounded-full bg-white shadow hover:text-[#a33e1e]">
+              <ChevronRight className="h-5 w-5" />
+            </button>
+            <span className="absolute bottom-2 right-2 rounded bg-black/65 px-2 py-1 text-xs text-white" aria-live="polite">{activeIndex + 1} / {images.length}</span>
+          </>
         )}
       </div>
       {activeImageData?.caption && <p className="text-xs leading-relaxed text-muted-foreground">{activeImageData.caption}</p>}
@@ -60,10 +63,13 @@ export default function ImageGallery({ images, title }: ImageGalleryProps) {
         <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-thin">
           {images.map((img, index) => (
             <button
-              key={index}
-              onClick={() => setActiveImage(img.url)}
+              key={`${img.url}-${index}`}
+              type="button"
+              aria-label={`Show photo ${index + 1}`}
+              aria-pressed={activeIndex === index}
+              onClick={() => setSelectedIndex(index)}
               className={`relative h-16 w-20 border flex-shrink-0 overflow-hidden ${
-                activeImage === img.url
+                activeIndex === index
                   ? 'border-[#D85A30]'
                   : 'border-[#888780]/20 hover:border-[#888780]'
               }`}
