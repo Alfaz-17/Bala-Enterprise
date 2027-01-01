@@ -9,7 +9,7 @@ import { Project } from '@/models/Project';
 import { Product } from '@/models/Product';
 
 export const metadata: Metadata = {
-  title: 'Workshop & Factory Photos | Bala Enterprise',
+  title: 'Workshop & Factory Photos',
   description:
     'Take a virtual tour of our heavy-duty crane manufacturing plant, assembly bays, test rigs, and watch customer feedback in Bhavnagar GIDC.',
   alternates: {

@@ -1,3 +1,4 @@
+import { publicProductImageFilter } from '@/lib/product-images';
 import { connectToDatabase } from '@/lib/mongoose';
 import { Category } from '@/models/Category';
 import { Product } from '@/models/Product';
@@ -28,12 +29,11 @@ async function getProductDetails(slug: string) {
 
   if (!product) return null;
 
-  const images = await ProductImage.find({ product: product._id })
+  const images = await ProductImage.find({ ...publicProductImageFilter, product: product._id })
     .sort({ isPrimary: -1, sortOrder: 1, createdAt: 1 })
     .select('url isPrimary altText caption imageType width height')
     .lean();
 
-  const usedAltTexts = new Set<string>();
   const enrichment = buildProductSeoEnrichment(product);
 
   const populatedCategory =
@@ -51,17 +51,8 @@ async function getProductDetails(slug: string) {
           _id: String(populatedCategory._id),
         }
       : undefined,
-    images: images.map((img, index) => {
-      const storedAlt = img.altText?.trim();
-      const isGenericAlt =
-        !storedAlt || storedAlt.toLowerCase() === product.name.trim().toLowerCase();
-      const candidateAlt = isGenericAlt ? img.caption?.trim() : storedAlt;
-      const isDuplicateAlt = candidateAlt && usedAltTexts.has(candidateAlt.toLowerCase());
-      const altText =
-        candidateAlt && !isDuplicateAlt
-          ? candidateAlt
-          : `${enrichment.h1} photo ${index + 1} - Bala Enterprise Bhavnagar`;
-      usedAltTexts.add(altText.toLowerCase());
+    images: images.map((img) => {
+      const altText = img.altText?.trim() || img.caption?.trim() || enrichment.cleanName;
 
       return {
         url: img.url,
@@ -175,7 +166,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
     : [];
 
   const [[rawRelatedProducts, rawComparisonSiblings], allCategories] = await Promise.all([
-    product.category?._id
+    product.category?._id && !seo.categoryConflict
       ? Promise.all([
           Product.find({
             status: 'active',
@@ -202,7 +193,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
 
   const relatedIds = rawRelatedProducts.map((p) => p._id);
   const relatedImages = relatedIds.length
-    ? await ProductImage.find({ product: { $in: relatedIds } })
+    ? await ProductImage.find({ ...publicProductImageFilter, product: { $in: relatedIds } })
         .sort({ isPrimary: -1, sortOrder: 1, createdAt: 1 })
         .select('product url altText')
         .lean()
@@ -259,8 +250,12 @@ export default async function ProductDetailPage({ params }: PageProps) {
         : undefined;
   const priceMin = typeof product.priceMin === 'number' ? product.priceMin : undefined;
   const priceMax = typeof product.priceMax === 'number' ? product.priceMax : undefined;
-  const hasPrice = priceMin !== undefined && priceMin > 0;
-  const hasPriceRange = hasPrice && priceMax !== undefined && priceMax > priceMin;
+  const displayedPrices = (product.priceDisplay || '').match(/\d[\d,]*(?:\.\d+)?/g)
+    ?.map((value) => Number(value.replace(/,/g, ''))) || [];
+  const hasPriceRange = priceMin !== undefined && priceMax !== undefined && priceMax > priceMin &&
+    displayedPrices[0] === priceMin && displayedPrices[1] === priceMax;
+  const hasPrice = priceMin !== undefined && priceMin > 0 && displayedPrices[0] === priceMin &&
+    (displayedPrices.length === 1 || hasPriceRange);
 
   // Combine streamlined commercial attributes + deduplicated Technical Data Sheet into Schema additionalProperty
   const propertyMap = new Map<string, string>();
@@ -277,16 +272,16 @@ export default async function ProductDetailPage({ params }: PageProps) {
     name: seo.cleanName,
     description: seo.aeoAnswer || seo.shortIntro,
     ...(productImages.length ? { image: productImages } : {}),
-    brand: { '@type': 'Brand', name: product.brand?.trim() || 'Bala Enterprise' },
+    ...(product.brand?.trim() ? { brand: { '@type': 'Brand', name: product.brand.trim() } } : {}),
     ...(product.modelNumber ? { mpn: product.modelNumber } : {}),
     sku: product.modelNumber || product.slug,
-    category: product.category?.name,
+    ...(!seo.categoryConflict && product.category ? { category: product.category.name } : {}),
     additionalProperty: Array.from(propertyMap.entries()).map(([name, value]) => ({
       '@type': 'PropertyValue',
       name,
       value,
     })),
-    ...(product.manufacturerType !== 'supplied'
+    ...(product.manufacturerType === 'manufactured'
       ? { manufacturer: { '@type': 'Organization', name: 'Bala Enterprise', url: SITE_URL } }
       : {}),
     ...(hasPrice
@@ -299,7 +294,6 @@ export default async function ProductDetailPage({ params }: PageProps) {
               ? { lowPrice: priceMin, highPrice: priceMax }
               : { price: priceMin }),
             ...(availability ? { availability } : {}),
-            itemCondition: 'https://schema.org/NewCondition',
             seller: {
               '@type': 'Organization',
               name: 'Bala Enterprise',
@@ -327,7 +321,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
         name: 'Products',
         item: `${SITE_URL}/products`,
       },
-      ...(product.category
+      ...(product.category && !seo.categoryConflict
         ? [
             {
               '@type': 'ListItem',
@@ -339,7 +333,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
         : []),
       {
         '@type': 'ListItem',
-        position: product.category ? 4 : 3,
+        position: product.category && !seo.categoryConflict ? 4 : 3,
         name: seo.cleanName,
         item: currentUrl,
       },
@@ -428,7 +422,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
             <Link href="/products" className="hover:text-[#D85A30] transition-colors">
               Products
             </Link>
-            {product.category && (
+            {product.category && !seo.categoryConflict && (
               <>
                 <span>/</span>
                 <Link
@@ -448,7 +442,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
           <div className="max-w-4xl space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="label-tech block text-[#D85A30]">
-                {product.category?.name || 'Heavy Machinery'} Details
+                {seo.categoryConflict ? 'Product' : product.category?.name || 'Equipment'} Details
               </span>
               {product.modelNumber && (
                 <span className="bg-white/10 border border-white/15 px-2.5 py-0.5 text-[10px] font-mono uppercase tracking-wider text-white/80">
@@ -508,7 +502,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
                       {product.priceDisplay || 'Price on Request'}
                     </p>
                     <p className="text-xs text-muted-foreground mt-1">
-                      MOQ: <strong className="text-[#131312]">{seo.minOrderQuantity}</strong> · Pan-India Dispatch · 18% GST Invoice
+                      Order quantity and delivery details available on request
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -569,7 +563,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
               <section className="border border-[#D85A30]/30 bg-[#FFF8F5] p-6 shadow-sm space-y-2">
                 <p className="label-tech text-[#D85A30]">Quick Buyer Summary</p>
                 <h2 className="font-heading text-base sm:text-lg font-black uppercase text-[#131312]">
-                  What is {seo.cleanName}? Price &amp; Key Specs
+                  What is {seo.cleanName}?
                 </h2>
                 <p className="text-sm leading-relaxed text-[#131312]/85">{seo.aeoAnswer}</p>
               </section>
@@ -577,7 +571,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
               <div className="border border-black/10 bg-white p-6 shadow-sm space-y-4">
                 <p className="label-tech text-[#D85A30]">Detailed Description</p>
                 <h2 className="heading-section text-[#131312] font-black uppercase">
-                  Product Overview &amp; <span className="text-[#D85A30] italic font-medium">Construction.</span>
+                  Product <span className="text-[#D85A30] italic font-medium">Overview.</span>
                 </h2>
                 <div className="space-y-3 text-sm sm:text-base leading-relaxed text-[#131312]/80 border-l-2 border-[#D85A30] pl-4">
                   {seo.overviewParagraphs.map((para, idx) => (
@@ -586,11 +580,18 @@ export default async function ProductDetailPage({ params }: PageProps) {
                 </div>
               </div>
 
+              <section className="border border-black/10 bg-white p-6 shadow-sm space-y-3">
+                <h2 className="font-heading text-lg font-black uppercase text-[#131312]">What to confirm before ordering</h2>
+                <ul className="list-disc pl-5 space-y-1.5 text-sm text-[#131312]/80">
+                  {seo.selectionQuestions.map((question) => <li key={question}>{question}</li>)}
+                </ul>
+              </section>
+
               {seo.applications.length > 0 && (
                 <section className="border border-black/10 bg-white p-6 shadow-sm space-y-3">
                   <p className="label-tech text-[#D85A30]">Industry Suitability</p>
                   <h2 className="font-heading text-lg font-black uppercase text-[#131312]">
-                    Recommended Applications
+                    Applications
                   </h2>
                   <ul className="list-disc pl-5 space-y-1.5 text-sm text-[#131312]/80">
                     {seo.applications.map((application) => (
@@ -605,7 +606,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
             <div className="lg:col-span-6 space-y-6">
               <div id="specifications" className="scroll-mt-24 space-y-4">
                 <div>
-                  <p className="label-tech text-[#D85A30]">Verified Parameters</p>
+                  <p className="label-tech text-[#D85A30]">Listed Parameters</p>
                   <h2 className="heading-section text-[#131312] font-black uppercase">
                     Technical <span className="text-[#D85A30] italic font-medium">Data Sheet.</span>
                   </h2>
@@ -691,7 +692,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
                       </td>
                       <td className="px-4 py-3 font-mono text-xs">{product.modelNumber || '—'}</td>
                       <td className="px-4 py-3">{seo.capacityLabel || 'Standard'}</td>
-                      <td className="px-4 py-3">{seo.powerSource}</td>
+                      <td className="px-4 py-3">{seo.powerSource || 'Not specified'}</td>
                       <td className="px-4 py-3 font-bold">
                         {product.priceDisplay || 'Price on Request'}
                       </td>
@@ -711,7 +712,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
                           {sib.modelNumber || '—'}
                         </td>
                         <td className="px-4 py-3">{sib.capacityLabel}</td>
-                        <td className="px-4 py-3 text-muted-foreground">{sib.powerSource}</td>
+                        <td className="px-4 py-3 text-muted-foreground">{sib.powerSource || 'Not specified'}</td>
                         <td className="px-4 py-3 font-bold">{sib.priceDisplay}</td>
                         <td className="px-4 py-3 text-right">
                           <Link
@@ -799,7 +800,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
                 Related {product.category?.name || 'Products'}
               </h2>
             </div>
-            {product.category && (
+            {product.category && !seo.categoryConflict && (
               <Link
                 href={`/products/category/${product.category.slug}`}
                 className="text-xs font-bold uppercase tracking-wider text-[#D85A30] hover:underline"

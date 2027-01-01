@@ -1,3 +1,4 @@
+import { publicProductImageFilter } from '@/lib/product-images';
 import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongoose';
 import { Product } from '@/models/Product';
@@ -16,6 +17,7 @@ export async function GET() {
     // Get all primary images for the products
     const productIds = products.map((p) => p._id);
     const images = await ProductImage.find({
+      ...publicProductImageFilter,
       product: { $in: productIds },
       isPrimary: true,
     }).lean();

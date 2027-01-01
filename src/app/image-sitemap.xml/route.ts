@@ -1,3 +1,5 @@
+import { buildProductSeoEnrichment } from '@/lib/catalog-seo';
+import { publicProductImageFilter } from '@/lib/product-images';
 import { connectToDatabase } from '@/lib/mongoose';
 import { SITE_URL, toAbsoluteUrl } from '@/lib/site-config';
 import { Product } from '@/models/Product';
@@ -23,7 +25,7 @@ export async function GET() {
       .lean();
     const productIds = products.map((product) => product._id);
     const imageRecords = productIds.length
-      ? await ProductImage.find({ product: { $in: productIds } })
+      ? await ProductImage.find({ ...publicProductImageFilter, product: { $in: productIds } })
           .sort({ product: 1, isPrimary: -1, sortOrder: 1, createdAt: 1 })
           .select('product url altText caption')
           .lean()
@@ -59,21 +61,14 @@ export async function GET() {
         const images = imagesByProduct.get(String(product._id)) || [];
         if (!images.length) return '';
         const productUrl = `${SITE_URL}/products/${encodeURIComponent(product.slug)}`;
-        const capacitySuffix =
-          product.capacity &&
-          !product.name.toLowerCase().includes(product.capacity.toLowerCase())
-            ? ` (${product.capacity}${product.capacityUnit && !product.capacity.toLowerCase().includes(product.capacityUnit.toLowerCase()) ? ` ${product.capacityUnit}` : ''})`
-            : '';
+        const productName = buildProductSeoEnrichment(product).h1;
 
         return [
           '  <url>',
           `    <loc>${escapeXml(productUrl)}</loc>`,
-          ...images.map((img, index) => {
-            const title = `${product.name}${capacitySuffix} - View ${index + 1} | Bala Enterprise`;
-            const caption =
-              img.caption?.trim() ||
-              img.altText?.trim() ||
-              `${product.name}${capacitySuffix} supplied by Bala Enterprise, Bhavnagar, Gujarat`;
+          ...images.map((img) => {
+            const title = img.altText?.trim() || productName;
+            const caption = img.caption?.trim() || img.altText?.trim() || productName;
             return [
               '    <image:image>',
               `      <image:loc>${escapeXml(img.url)}</image:loc>`,

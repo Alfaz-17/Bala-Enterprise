@@ -1,3 +1,5 @@
+import { publicProductImageFilter } from '@/lib/product-images';
+import { hasApprovedImageWithoutAlt, parseImageReviewStatus } from '@/lib/product-images';
 import { NextRequest } from 'next/server';
 import mongoose from 'mongoose';
 import { connectToDatabase } from '@/lib/mongoose';
@@ -83,6 +85,7 @@ export async function GET(request: NextRequest) {
     // Attach best available thumbnail (primary first, fallback to lowest sortOrder)
     const productIds = products.map((p) => p._id);
     const thumbnails = await ProductImage.find({
+      ...publicProductImageFilter,
       product: { $in: productIds },
     })
       .sort({ isPrimary: -1, sortOrder: 1, createdAt: 1 })
@@ -118,6 +121,9 @@ export async function POST(request: NextRequest) {
   try {
     await connectToDatabase();
     const body = await request.json();
+    if (hasApprovedImageWithoutAlt(body.images)) {
+      return validationError('Add descriptive alt text to each approved photo.');
+    }
     const parsed = createProductSchema.safeParse(body);
 
     if (!parsed.success) {
@@ -134,10 +140,11 @@ export async function POST(request: NextRequest) {
 
     if (body.images && Array.isArray(body.images)) {
       const imageRecords = body.images.flatMap((image: unknown, index: number) => {
-        const record = typeof image === 'string' ? { url: image } : image as { url?: unknown; altText?: unknown; caption?: unknown; imageType?: unknown; width?: unknown; height?: unknown };
+        const record = typeof image === 'string' ? { url: image } : image as { url?: unknown; altText?: unknown; caption?: unknown; imageType?: unknown; width?: unknown; height?: unknown; reviewStatus?: unknown };
         if (typeof record?.url !== 'string' || !record.url.trim()) return [];
         return [{
           url: record.url.trim(),
+          reviewStatus: parseImageReviewStatus(record.reviewStatus) || 'pending',
           altText: typeof record.altText === 'string' && record.altText.trim()
             ? record.altText.trim()
             : `${product.name}${product.capacity ? ` ${product.capacity}${product.capacityUnit && !product.capacity.toLowerCase().includes(product.capacityUnit.toLowerCase()) ? ` ${product.capacityUnit}` : ''}` : ''} industrial lifting equipment`,

@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
       default: "Bala Enterprise | Cranes, Hoists & Winches in Bhavnagar",
       template: "%s | Bala Enterprise"
     },
-    description: "GST certified manufacturer of cranes, hoists, winches, stackers, pallet trucks, and industrial lifting equipment for factories across Gujarat.",
+    description: "Explore cranes, hoists, winches, stackers and material handling equipment from Bala Enterprise in Bhavnagar, Gujarat.",
     keywords: [
       "Bala Enterprise",
       "Bala Enterprises",
@@ -48,7 +48,7 @@ export async function generateMetadata(): Promise<Metadata> {
     verification,
     openGraph: {
       title: "Bala Enterprise | Cranes, Hoists & Winches in Bhavnagar",
-      description: "GST certified manufacturer of cranes, hoists, winches, stackers, pallet trucks, and industrial lifting equipment for factories across Gujarat.",
+      description: "Explore cranes, hoists, winches, stackers and material handling equipment from Bala Enterprise in Bhavnagar, Gujarat.",
       url: SITE_URL,
       siteName: "Bala Enterprise",
       images: [

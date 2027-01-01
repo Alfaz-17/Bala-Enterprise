@@ -1,3 +1,4 @@
+import { publicProductImageFilter } from '@/lib/product-images';
 import type { MetadataRoute } from 'next';
 import { connectToDatabase } from '@/lib/mongoose';
 import { Product } from '@/models/Product';
@@ -88,7 +89,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     const productIds = products.map((p) => p._id);
     const productImages = productIds.length
-      ? await ProductImage.find({ product: { $in: productIds } })
+      ? await ProductImage.find({ ...publicProductImageFilter, product: { $in: productIds } })
           .sort({ sortOrder: 1 })
           .select('product url')
           .lean()
@@ -118,7 +119,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       });
 
     const categoryRoutes: MetadataRoute.Sitemap = categories
-      .filter((category) => Boolean(category.slug && !/\s/.test(category.slug)))
+      .filter((category) => Boolean(category.slug))
       .map((category) => {
         const image = category.imageUrl ? toAbsoluteUrl(category.imageUrl) : null;
         return {

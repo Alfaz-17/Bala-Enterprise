@@ -1,3 +1,4 @@
+import { publicProductImageFilter } from '@/lib/product-images';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -34,7 +35,7 @@ async function getCategoryPageData(slug: string) {
 
   const productIds = products.map((product) => product._id);
   const images = productIds.length
-    ? await ProductImage.find({ product: { $in: productIds } })
+    ? await ProductImage.find({ ...publicProductImageFilter, product: { $in: productIds } })
         .sort({ isPrimary: -1, sortOrder: 1, createdAt: 1 })
         .select('product url altText')
         .lean()
@@ -93,7 +94,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       : `Explore ${category.name} from Bala Enterprise, Bhavnagar, Gujarat.`;
   const description = buildSafeCategorySeoDescription(profile.h1, fallbackDesc);
   const image = category.imageUrl ? toAbsoluteUrl(category.imageUrl) : null;
-  const url = `${SITE_URL}/products/category/${category.slug}`;
+  const url = `${SITE_URL}/products/category/${encodeURIComponent(category.slug)}`;
 
   return {
     title,
@@ -147,7 +148,7 @@ export default async function CategoryPage({ params }: PageProps) {
   const { category, products } = data;
   const profile = getCategorySeoProfile(category);
   const siteInfo = buildPublicSiteInfo(await getSiteSettingsMap());
-  const pageUrl = `${SITE_URL}/products/category/${category.slug}`;
+  const pageUrl = `${SITE_URL}/products/category/${encodeURIComponent(category.slug)}`;
   const imageUrl = category.imageUrl ? toAbsoluteUrl(category.imageUrl) : null;
 
   const capacitiesList = Array.from(
@@ -250,7 +251,7 @@ export default async function CategoryPage({ params }: PageProps) {
           <div className="grid gap-8 md:grid-cols-[1fr_340px] items-center">
             <div>
               <p className="label-tech text-[#D85A30]">
-                Bala Enterprise · Bhavnagar, Gujarat · GST Registered Manufacturer &amp; Supplier
+                Bala Enterprise · Bhavnagar, Gujarat
               </p>
               <h1 className="font-heading mt-2 text-3xl sm:text-4xl lg:text-5xl leading-tight font-black">{profile.h1}</h1>
 
@@ -407,14 +408,14 @@ export default async function CategoryPage({ params }: PageProps) {
           <div className="mb-6 max-w-4xl space-y-3 text-sm sm:text-base leading-relaxed text-[#131312]/80">
             {introParagraphs.map((para, idx) => <p key={idx}>{para}</p>)}
           </div>
-          <dl className="mb-6 grid grid-cols-2 gap-4 rounded-lg border border-black/10 bg-white p-4 sm:grid-cols-3 lg:grid-cols-6">
+          {Object.keys(profile.keySpecs).length > 0 && <dl className="mb-6 grid grid-cols-2 gap-4 rounded-lg border border-black/10 bg-white p-4 sm:grid-cols-3 lg:grid-cols-6">
             {Object.entries(profile.keySpecs).map(([label, val]) => (
               <div key={label} className="border-l-2 border-[#D85A30] pl-3 py-1">
                 <dt className="text-xs font-semibold text-black/60">{label}</dt>
                 <dd className="mt-1 text-sm font-bold text-[#131312]">{val}</dd>
               </div>
             ))}
-          </dl>
+          </dl>}
           <div className="grid gap-6 md:grid-cols-2">
           <div className="border border-black/10 bg-white p-6">
             <p className="label-tech text-[#D85A30]">Engineering Selection Guide</p>
@@ -443,7 +444,7 @@ export default async function CategoryPage({ params }: PageProps) {
 
             <div className="mt-6 border-t border-black/10 pt-4 text-xs text-muted-foreground space-y-1">
               <p>
-                <strong className="text-[#131312]">GST Invoice:</strong> Registered GSTIN 24AIVPM3595R2Z1 (Full Input Tax Credit)
+                <strong className="text-[#131312]">Billing:</strong> Contact us to confirm invoicing details.
               </p>
               <p>
                 <strong className="text-[#131312]">Factory Dispatch:</strong> Plot No 28 A 5, Opp. Alang House Gali, Bhavnagar - 360041, Gujarat

@@ -18,7 +18,7 @@ export function buildPageSeoTitle(value: string, maxLength = 60): string {
 
 export function buildSafeProductSeoDescription(productName: string, preferred?: string): string {
   const candidate = preferred?.replace(/\s+/g, ' ').trim();
-  if (candidate && candidate.length >= 120 && candidate.length <= 155) return candidate;
+  if (candidate && candidate.length >= 45 && candidate.length <= 160) return candidate;
 
   const prefix = 'Request a quote for ';
   const suffix = ' from Bala Enterprise in Bhavnagar, Gujarat. Contact us to confirm the model, specifications and availability.';
@@ -29,7 +29,7 @@ export function buildSafeProductSeoDescription(productName: string, preferred?: 
 
 export function buildSafeCategorySeoDescription(categoryName: string, preferred?: string): string {
   const candidate = preferred?.replace(/\s+/g, ' ').trim();
-  if (candidate && candidate.length >= 120 && candidate.length <= 155) return candidate;
+  if (candidate && candidate.length >= 45 && candidate.length <= 160) return candidate;
 
   const prefix = 'Explore ';
   const suffix = ' from Bala Enterprise, Bhavnagar. Request a quote and confirm current models, specifications and availability with our team.';

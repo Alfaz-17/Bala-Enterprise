@@ -1,3 +1,4 @@
+import { publicProductImageFilter } from '@/lib/product-images';
 import Link from 'next/link';
 import Image from 'next/image';
 import type { Metadata } from 'next';
@@ -177,7 +178,7 @@ export default async function EotCranesPage() {
 
   const productIds = products.map((p) => p._id);
   const thumbnails = productIds.length
-    ? await ProductImage.find({ product: { $in: productIds } })
+    ? await ProductImage.find({ ...publicProductImageFilter, product: { $in: productIds } })
         .sort({ isPrimary: -1, sortOrder: 1, createdAt: 1 })
         .select('product url altText')
         .lean()

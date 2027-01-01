@@ -9,7 +9,7 @@ import { Calendar, ArrowRight } from 'lucide-react';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Cranes, Hoists & Material Handling Guides | Bala Enterprise',
+  title: 'Cranes, Hoists & Material Handling Guides',
   description:
     'Read industrial buying guides, EOT crane price checklists, wire rope hoist vs winch comparisons, and material handling tips from Bala Enterprise.',
   alternates: {

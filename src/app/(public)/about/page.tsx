@@ -10,7 +10,7 @@ import { buildLocalBusinessSchema, buildPublicSiteInfo, SITE_URL } from '@/lib/s
 import { safeJsonLd } from '@/lib/seo';
 
 export const metadata: Metadata = {
-  title: 'About Our Factory & Manufacturing Process | Bala Enterprise',
+  title: 'About Our Factory & Manufacturing Process',
   description:
     'ISO 9001:2015 certified manufacturer of overhead cranes, wire rope hoists, and electric winches in Bhavnagar GIDC, Gujarat. Learn how we build and test your heavy lifting machines.',
   alternates: {

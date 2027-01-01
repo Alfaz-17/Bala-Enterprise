@@ -23,7 +23,7 @@ import { getSiteSettingsMap } from '@/lib/site-data.server';
 import { safeJsonLd } from '@/lib/seo';
 
 export const metadata: Metadata = {
-  title: 'Client Reviews, Dispatch Proof & Video Testimonials | Bala Enterprise',
+  title: 'Client Reviews, Dispatch Proof & Video Testimonials',
   description:
     'Read verified industrial buyer reviews, factory dispatch photos, and customer testimonial videos from factories and shipyards using Bala Enterprise cranes and hoists.',
   alternates: {

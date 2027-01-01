@@ -67,7 +67,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const description = post.metaDescription || `Read the complete article: ${post.title}`;
 
   return {
-    title: `${post.title} | Bala Enterprise Resources`,
+    title: post.title,
     description,
     alternates: {
       canonical: `${SITE_URL}/blog/${post.slug}`,

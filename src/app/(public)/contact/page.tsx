@@ -16,9 +16,9 @@ import {
 import { buildProductSeoEnrichment } from '@/lib/catalog-seo';
 
 export const metadata: Metadata = {
-  title: 'Request a Quote & Contact Us | Bala Enterprise',
+  title: 'Request a Quote & Contact Us',
   description:
-    'Request a fast price quote for cranes, hoists, winches, stackers, and pallet trucks from Bala Enterprise in Bhavnagar, Gujarat. Reply within 24 hours with GST billing.',
+    'Request a price quote for cranes, hoists, winches, stackers and pallet trucks from Bala Enterprise in Bhavnagar, Gujarat.',
   alternates: {
     canonical: '/contact',
   },

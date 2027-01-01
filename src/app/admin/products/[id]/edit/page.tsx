@@ -1,5 +1,6 @@
 'use client';
 
+import type { ImageReviewStatus } from '@/lib/product-images';
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import toast from 'react-hot-toast';
@@ -77,6 +78,7 @@ export default function EditProductPage() {
   const [imageFiles, setImageFiles] = useState<(File | null)[]>([]);
   const [imageAltTexts, setImageAltTexts] = useState<string[]>([]);
   const [imageCaptions, setImageCaptions] = useState<string[]>([]);
+  const [imageReviews, setImageReviews] = useState<Array<ImageReviewStatus | 'legacy'>>([]);
   const [imageTypes, setImageTypes] = useState<ProductImageType[]>([]);
   const [imageDimensions, setImageDimensions] = useState<{ width?: number; height?: number }[]>([]);
 
@@ -158,6 +160,7 @@ export default function EditProductPage() {
           setImages(urls);
           setImageAltTexts(product.images.map((img: any) => img.altText || ''));
           setImageCaptions(product.images.map((img: any) => img.caption || ''));
+          setImageReviews(product.images.map((img: { reviewStatus?: ImageReviewStatus }) => img.reviewStatus || 'legacy'));
           setImageTypes(product.images.map((img: any) => img.imageType || 'detail'));
           setImageDimensions(product.images.map((img: any) => ({ width: img.width, height: img.height })));
           setImageFiles(new Array(urls.length).fill(null));
@@ -174,6 +177,11 @@ export default function EditProductPage() {
     e.preventDefault();
     if (!categoryId) {
       toast.error('Please select a category');
+      return;
+    }
+
+    if (imageReviews.some((status, index) => status === 'approved' && !imageAltTexts[index]?.trim())) {
+      toast.error('Add descriptive alt text to each approved photo.');
       return;
     }
 
@@ -229,7 +237,8 @@ export default function EditProductPage() {
         status,
         images: uploadedUrls.flatMap((url, index) => url ? [{
           url,
-          altText: imageAltTexts[index] || `${name}${capacity ? ` ${capacity}` : ''} product image ${index + 1} - Bala Enterprise`,
+          reviewStatus: imageReviews[index] === 'legacy' ? undefined : imageReviews[index] || 'pending',
+          altText: imageReviews[index] === 'approved' ? imageAltTexts[index]?.trim() : imageAltTexts[index] || `${name}${capacity ? ` ${capacity}` : ''} product image ${index + 1} - Bala Enterprise`,
           caption: imageCaptions[index] || undefined,
           imageType: imageTypes[index] || (index === 0 ? 'main' : 'detail'),
           width: uploadedDimensions[index]?.width,
@@ -264,6 +273,7 @@ export default function EditProductPage() {
     setImageFiles((prev) => [...prev, null]);
     setImageAltTexts((prev) => [...prev, '']);
     setImageCaptions((prev) => [...prev, '']);
+    setImageReviews((prev) => [...prev, 'pending']);
     setImageTypes((prev) => [...prev, prev.length === 0 ? 'main' : 'detail']);
     setImageDimensions((prev) => [...prev, {}]);
   }
@@ -273,6 +283,7 @@ export default function EditProductPage() {
     setImageFiles((prev) => prev.filter((_, i) => i !== index));
     setImageAltTexts((prev) => prev.filter((_, i) => i !== index));
     setImageCaptions((prev) => prev.filter((_, i) => i !== index));
+    setImageReviews((prev) => prev.filter((_, i) => i !== index));
     setImageTypes((prev) => prev.filter((_, i) => i !== index));
     setImageDimensions((prev) => prev.filter((_, i) => i !== index));
     if (index === 0) setFirstFile(null);
@@ -295,6 +306,7 @@ export default function EditProductPage() {
   }
 
   function handleImageChange(index: number, val: string) {
+    setImageReviews((prev) => { const next = [...prev]; next[index] = 'pending'; return next; });
     setImages((prev) => {
       const next = [...prev];
       next[index] = val;
@@ -303,6 +315,7 @@ export default function EditProductPage() {
   }
 
   function handleFileReady(index: number, file: File | null) {
+    if (file) setImageReviews((prev) => { const next = [...prev]; next[index] = 'pending'; return next; });
     setImageFiles((prev) => {
       const next = [...prev];
       next[index] = file;
@@ -471,6 +484,7 @@ export default function EditProductPage() {
           )
         );
         setImageCaptions(new Array(fetchedImages.length).fill(''));
+        setImageReviews(new Array(fetchedImages.length).fill('pending'));
         setImageTypes(fetchedImages.map((_, idx) => (idx === 0 ? 'main' : 'detail')));
         setImageDimensions(new Array(fetchedImages.length).fill({}));
       }
@@ -608,6 +622,12 @@ export default function EditProductPage() {
                         placeholder={`${name || 'Product'}${capacity ? ` ${capacity}` : ''}, describe this specific photo`}
                         className="mt-1 w-full px-3 py-2 border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                       />
+                      <label className="mt-3 block text-xs font-medium text-foreground" htmlFor={`image-review-${index}`}>Photo match review</label>
+                      <select id={`image-review-${index}`} value={imageReviews[index] || 'pending'} onChange={(e) => setImageReviews((prev) => { const next = [...prev]; next[index] = e.target.value as ImageReviewStatus | 'legacy'; return next; })} className="mt-1 w-full px-3 py-2 border border-input bg-background text-sm">
+                        {imageReviews[index] === 'legacy' && <option value="legacy">Existing unreviewed photo</option>}
+                        <option value="pending">Pending review</option><option value="approved">Approved for this product</option><option value="rejected">Does not match</option>
+                      </select>
+                      <p className="mt-1 text-xs text-muted-foreground">Approve only photos that match this product. Unreviewed additional photos stay hidden.</p>
                       <div className="mt-2 grid gap-3 sm:grid-cols-2">
                         <div><label htmlFor={`image-caption-${index}`} className="block text-xs font-medium text-foreground">Caption (optional)</label><input id={`image-caption-${index}`} value={imageCaptions[index] || ''} onChange={(e) => handleImageCaptionChange(index, e.target.value)} maxLength={300} className="mt-1 w-full px-3 py-2 border border-input bg-background text-sm" /></div>
                         <div><label htmlFor={`image-type-${index}`} className="block text-xs font-medium text-foreground">Photo type</label><select id={`image-type-${index}`} value={imageTypes[index] || (index === 0 ? 'main' : 'detail')} onChange={(e) => handleImageTypeChange(index, e.target.value as ProductImageType)} className="mt-1 w-full px-3 py-2 border border-input bg-background text-sm"><option value="main">Main</option><option value="in-use">In use</option><option value="detail">Detail</option><option value="test">Test</option><option value="dimensions">Dimensions</option><option value="packing">Packing / dispatch</option></select></div>

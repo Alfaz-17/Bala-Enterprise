@@ -1,3 +1,4 @@
+import { publicProductImageFilter } from '@/lib/product-images';
 import { Suspense } from 'react';
 import { connectToDatabase } from '@/lib/mongoose';
 import { Category } from '@/models/Category';
@@ -128,6 +129,7 @@ async function getProductsCatalogData(categorySlug?: string) {
   // Load best available thumbnail per product (primary first, fallback by sortOrder)
   const productIds = products.map((p) => p._id);
   const thumbnails = await ProductImage.find({
+    ...publicProductImageFilter,
     product: { $in: productIds },
   })
     .sort({ isPrimary: -1, sortOrder: 1, createdAt: 1 })

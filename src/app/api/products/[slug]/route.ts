@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { connectToDatabase } from '@/lib/mongoose';
 import { Product } from '@/models/Product';
 import { ProductImage } from '@/models/ProductImage';
+import { hasApprovedImageWithoutAlt, parseImageReviewStatus, publicProductImageFilter } from '@/lib/product-images';
 import { updateProductSchema } from '@/lib/validations';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/app/api/auth/[...nextauth]/route';
@@ -43,9 +44,12 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
       return notFoundError('Product not found');
     }
 
-    const images = await ProductImage.find({ product: product._id })
-      .sort({ sortOrder: 1 })
-      .select('url altText caption imageType width height isPrimary sortOrder')
+    const images = await ProductImage.find({
+      product: product._id,
+      ...(session ? {} : publicProductImageFilter),
+    })
+      .sort({ isPrimary: -1, sortOrder: 1, createdAt: 1 })
+      .select('url altText caption imageType width height isPrimary sortOrder reviewStatus')
       .lean();
 
     return successResponse({ ...product, images });
@@ -64,6 +68,9 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     await connectToDatabase();
     const { slug } = await params;
     const body = await request.json();
+    if (hasApprovedImageWithoutAlt(body.images)) {
+      return validationError('Add descriptive alt text to each approved photo.');
+    }
     const parsed = updateProductSchema.safeParse(body);
 
     if (!parsed.success) {
@@ -89,13 +96,20 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     }
 
     if (body.images && Array.isArray(body.images)) {
-      // Sync images: delete existing and create new ones
+      // Preserve review decisions for unchanged URLs when saving the product.
+      const previousImages = await ProductImage.find({ product: product._id }).select('url reviewStatus isPrimary').lean();
+      const previousReviews = new Map(previousImages.map((image) => [image.url, image]));
       await ProductImage.deleteMany({ product: product._id });
       const imageRecords = body.images.flatMap((image: unknown, index: number) => {
-        const record = typeof image === 'string' ? { url: image } : image as { url?: unknown; altText?: unknown; caption?: unknown; imageType?: unknown; width?: unknown; height?: unknown };
+        const record = typeof image === 'string' ? { url: image } : image as { url?: unknown; altText?: unknown; caption?: unknown; imageType?: unknown; width?: unknown; height?: unknown; reviewStatus?: unknown };
         if (typeof record?.url !== 'string' || !record.url.trim()) return [];
         return [{
           url: record.url.trim(),
+          reviewStatus: parseImageReviewStatus(record.reviewStatus) || (() => {
+            const previous = previousReviews.get(record.url.trim());
+            if (!previous || (!previous.isPrimary && index === 0 && !previous.reviewStatus)) return 'pending';
+            return previous.reviewStatus;
+          })(),
           altText: typeof record.altText === 'string' && record.altText.trim()
             ? record.altText.trim()
             : `${product.name}${product.capacity ? ` ${product.capacity}${product.capacityUnit && !product.capacity.toLowerCase().includes(product.capacityUnit.toLowerCase()) ? ` ${product.capacityUnit}` : ''}` : ''} industrial lifting equipment`,

@@ -1,3 +1,4 @@
+import { publicProductImageFilter } from '@/lib/product-images';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, Star, Settings, ShieldCheck, Award, CheckCircle2 } from 'lucide-react';
@@ -22,7 +23,7 @@ import {
 } from '@/lib/site-config';
 
 export const metadata: Metadata = {
-  title: 'Bala Enterprise | EOT Crane Manufacturer & Material Handling Equipment India',
+  title: { absolute: 'Bala Enterprise | EOT Crane Manufacturer & Material Handling Equipment India' },
   description:
     'Bala Enterprise is a manufacturer of EOT Cranes, Gantry Cranes, Jib Cranes, Wire Rope Hoists and Material Handling Equipment across India.',
   keywords: [
@@ -78,6 +79,7 @@ async function getHomePageData() {
   // Attach main thumbnail image to each product (primary first, fallback by sortOrder)
   const productIds = featuredProducts.map((p) => p._id);
   const prodThumbnails = await ProductImage.find({
+    ...publicProductImageFilter,
     product: { $in: productIds },
   })
     .sort({ isPrimary: -1, sortOrder: 1, createdAt: 1 })

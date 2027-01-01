@@ -10,6 +10,7 @@ export interface IProductImage extends Document {
   height?: number;
   sortOrder?: number;
   isPrimary?: boolean;
+  reviewStatus?: 'pending' | 'approved' | 'rejected';
   product: IProduct['_id'];
   createdAt: Date;
   updatedAt: Date;
@@ -25,6 +26,7 @@ const ProductImageSchema = new Schema<IProductImage>(
     height: { type: Number, min: 1 },
     sortOrder: { type: Number, default: 0 },
     isPrimary: { type: Boolean, default: false },
+    reviewStatus: { type: String, enum: ['pending', 'approved', 'rejected'] },
     product: { type: Schema.Types.ObjectId, ref: 'Product', required: true },
   },
   { timestamps: true }
